@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Shadow layer: R offset +1.5,+1.5 with theme-aware alpha.
+         Light mode: soft dark shadow behind the R (lift).
+         Dark mode: soft cream halo around the R (glow). -->
+    <path
+        android:pathData="M 42.5 77.5 L 48.5 33.5 M 48.5 33.5 C 72.5 33.5, 72.5 55.5, 48.5 55.5 M 48.5 55.5 L 63.5 77.5"
+        android:strokeColor="@color/rihlam_mark_shadow"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent" />
+
+    <!-- Main R: theme-aware (near-black in light, cream in dark) -->
+    <path
+        android:pathData="M 41 76 L 47 32 M 47 32 C 71 32, 71 54, 47 54 M 47 54 L 62 76"
+        android:strokeColor="@color/rihlam_mark"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent" />
+</vector>
