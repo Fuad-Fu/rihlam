@@ -26,7 +26,7 @@ val InstrumentSerif = FontFamily(
 
 private val Default = Typography()
 
-val RihlamTypography = Default.copy(
+val Typography = Default.copy(
     displayLarge = Default.displayLarge.copy(
         fontFamily = InstrumentSerif,
         fontStyle = FontStyle.Italic,
