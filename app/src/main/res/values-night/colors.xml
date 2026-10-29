@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rihlam_paper">#0C0F0D</color>
+    <color name="rihlam_ink">#EDEFE9</color>
+    <color name="rihlam_green">#4ECB8B</color>
+    <color name="rihlam_mark">#EDEFE9</color>
+    <color name="rihlam_mark_shadow">#28EDEFE9</color>
+</resources>

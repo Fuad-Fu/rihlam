@@ -7,4 +7,10 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <color name="rihlam_paper">#F7F5EF</color>
+    <color name="rihlam_ink">#101210</color>
+    <color name="rihlam_green">#14653F</color>
+    <color name="rihlam_mark">#101210</color>
+    <color name="rihlam_mark_shadow">#28101210</color>
 </resources>
