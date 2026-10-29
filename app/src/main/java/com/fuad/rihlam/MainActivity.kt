@@ -12,10 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.fuad.rihlam.ui.theme.RihlamTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,10 +25,10 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            RihlamTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = colorResource(R.color.rihlam_paper),
+                    color = MaterialTheme.colorScheme.background,
                 ) {
                     MainPlaceholder()
                 }
@@ -48,7 +48,7 @@ private fun MainPlaceholder() {
             fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
             letterSpacing = 2.sp,
-            color = colorResource(R.color.rihlam_ink).copy(alpha = 0.4f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
         )
     }
 }
