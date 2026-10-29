@@ -68,7 +68,7 @@ fun RihlamTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = RihlamTypography,
         content = content,
     )
 }
