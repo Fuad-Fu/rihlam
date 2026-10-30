@@ -1,5 +1,7 @@
 package com.fuad.rihlam.ui.today
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun TodayScreen(modifier: Modifier = Modifier) {
     var state by remember {
@@ -89,6 +92,20 @@ fun TodayScreen(modifier: Modifier = Modifier) {
             style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.height(RihlamSpacing.sm))
+
+        AddActionSection(
+            onAdd = { text, time ->
+                state = state.copy(
+                    actions = state.actions + ActionUi(
+                        id = "a_${System.currentTimeMillis()}",
+                        text = text,
+                        time = time,
+                    ),
+                )
+            },
+        )
+
         Spacer(Modifier.height(RihlamSpacing.sm))
 
         ActionsBlock(
