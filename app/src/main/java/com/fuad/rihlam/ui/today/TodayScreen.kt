@@ -74,65 +74,70 @@ fun TodayScreen(modifier: Modifier = Modifier) {
 
             Spacer(Modifier.height(RihlamSpacing.xl))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "TODAY'S ACTIONS",
-                    style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (state.actions.size > 1) {
+            if (state.isRestDay) {
+                RestDayMessage()
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = if (actionsExpanded) "Hide" else "Show all ${state.actions.size}",
-                        style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.06.em),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { actionsExpanded = !actionsExpanded }
-                            .padding(horizontal = RihlamSpacing.xs, vertical = RihlamSpacing.xxs),
+                        text = "TODAY'S ACTIONS",
+                        style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (state.actions.size > 1) {
+                        Text(
+                            text = if (actionsExpanded) "Hide" else "Show all ${state.actions.size}",
+                            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.06.em),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { actionsExpanded = !actionsExpanded }
+                                .padding(horizontal = RihlamSpacing.xs, vertical = RihlamSpacing.xxs),
+                        )
+                    }
                 }
-            }
 
-            Spacer(Modifier.height(RihlamSpacing.sm))
+                Spacer(Modifier.height(RihlamSpacing.sm))
 
-            ActionsBlock(
-                actions = if (actionsExpanded) state.actions else state.actions.take(1),
-                onStateChange = { id, newState ->
-                    state = state.copy(
-                        actions = state.actions.map {
-                            if (it.id == id) {
-                                it.copy(state = if (it.state == newState) null else newState)
-                            } else {
-                                it
-                            }
+                ActionsBlock(
+                    actions = if (actionsExpanded) state.actions else state.actions.take(1),
+                    onStateChange = { id, newState ->
+                        state = state.copy(
+                            actions = state.actions.map {
+                                if (it.id == id) {
+                                    it.copy(state = if (it.state == newState) null else newState)
+                                } else {
+                                    it
+                                }
+                            },
+                        )
+                    },
+                    onDelete = { id ->
+                        state = state.copy(actions = state.actions.filterNot { it.id == id })
+                    },
+                )
+
+
+                    Spacer(Modifier.height(RihlamSpacing.xs))
+                    AddActionSection(
+                        onAdd = { text, time ->
+                            state = state.copy(
+                                actions = state.actions + ActionUi(
+                                    id = "a_${System.currentTimeMillis()}",
+                                    text = text,
+                                    time = time,
+                                ),
+                            )
+                            actionsExpanded = true
                         },
                     )
-                },
-                onDelete = { id ->
-                    state = state.copy(actions = state.actions.filterNot { it.id == id })
-                },
-            )
-
+            }
             Spacer(Modifier.height(RihlamSpacing.lg))
 
-            AddActionSection(
-                onAdd = { text, time ->
-                    state = state.copy(
-                        actions = state.actions + ActionUi(
-                            id = "a_${System.currentTimeMillis()}",
-                            text = text,
-                            time = time,
-                        ),
-                    )
-                    actionsExpanded = true
-                },
-            )
 
-            Spacer(Modifier.height(RihlamSpacing.md))
 
             RestToggle(
                 isOn = state.isRestDay,
