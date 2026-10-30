@@ -1,6 +1,8 @@
 package com.fuad.rihlam.ui.today
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,31 +24,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.fuad.rihlam.ui.theme.Mono
-import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.theme.Shapes
-
-data class ActionPreview(
-    val text: String,
-    val time: String,
-)
+import com.fuad.rihlam.ui.theme.RihlamSpacing
 
 @Composable
 fun ActionsBlock(
-    actions: List<ActionPreview>,
+    actions: List<ActionUi>,
+    onStateChange: (id: String, state: ActionState) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = Shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline,
-        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column {
             actions.forEachIndexed { index, action ->
-                ActionRow(action)
+                ActionRow(
+                    action = action,
+                    onStateChange = { onStateChange(action.id, it) },
+                )
                 if (index < actions.lastIndex) {
                     Box(
                         Modifier
@@ -61,10 +59,20 @@ fun ActionsBlock(
 }
 
 @Composable
-private fun ActionRow(action: ActionPreview) {
+private fun ActionRow(
+    action: ActionUi,
+    onStateChange: (ActionState) -> Unit,
+) {
+    val rowBg = when (action.state) {
+        ActionState.Done -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        ActionState.Minimum -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)
+        ActionState.Missed -> MaterialTheme.colorScheme.error.copy(alpha = 0.06f)
+        null -> Color.Transparent
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(rowBg)
             .padding(
                 horizontal = RihlamSpacing.md,
                 vertical = RihlamSpacing.lg,
@@ -82,12 +90,16 @@ private fun ActionRow(action: ActionPreview) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(RihlamSpacing.sm))
-        StateSegment()
+        StateSegment(selected = action.state, onSelect = onStateChange)
     }
 }
 
 @Composable
-private fun StateSegment(modifier: Modifier = Modifier) {
+private fun StateSegment(
+    selected: ActionState?,
+    onSelect: (ActionState) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -96,27 +108,54 @@ private fun StateSegment(modifier: Modifier = Modifier) {
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        SegmentButton("Done", Modifier.weight(1f))
-        SegmentButton("Minimum", Modifier.weight(1f))
-        SegmentButton("Missed", Modifier.weight(1f))
+        SegmentButton(
+            label = "Done",
+            isSelected = selected == ActionState.Done,
+            selectedColor = MaterialTheme.colorScheme.primary,
+            onClick = { onSelect(ActionState.Done) },
+            modifier = Modifier.weight(1f),
+        )
+        SegmentButton(
+            label = "Minimum",
+            isSelected = selected == ActionState.Minimum,
+            selectedColor = MaterialTheme.colorScheme.secondary,
+            onClick = { onSelect(ActionState.Minimum) },
+            modifier = Modifier.weight(1f),
+        )
+        SegmentButton(
+            label = "Missed",
+            isSelected = selected == ActionState.Missed,
+            selectedColor = MaterialTheme.colorScheme.error,
+            onClick = { onSelect(ActionState.Missed) },
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
 @Composable
 private fun SegmentButton(
     label: String,
+    isSelected: Boolean,
+    selectedColor: Color,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier
             .height(32.dp)
-            .clip(RoundedCornerShape(7.dp)),
+            .clip(RoundedCornerShape(7.dp))
+            .background(if (isSelected) selectedColor else Color.Transparent)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (isSelected) {
+                MaterialTheme.colorScheme.surface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
         )
     }
 }

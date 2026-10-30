@@ -17,10 +17,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -29,15 +32,26 @@ import com.fuad.rihlam.ui.theme.RihlamSpacing
 
 @Composable
 fun TodayScreen(modifier: Modifier = Modifier) {
+    var state by remember {
+        mutableStateOf(
+            TodayUiState(
+                actions = listOf(
+                    ActionUi("a1", "Read 10 pages", "7:00 AM"),
+                    ActionUi("a2", "Pray on time", "9:00 AM"),
+                    ActionUi("a3", "Walk 30 minutes", "5:00 PM"),
+                ),
+            ),
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
-        Spacer(Modifier.height(RihlamSpacing.xxl))
+        Spacer(Modifier.height(RihlamSpacing.lg))
 
-        // Eyebrow
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.xs),
@@ -55,7 +69,6 @@ fun TodayScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        // Date heading
         Spacer(Modifier.height(RihlamSpacing.sm))
         Text(
             text = "Sunday, 25 October",
@@ -63,43 +76,61 @@ fun TodayScreen(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onBackground,
         )
 
-        // Progress hero
         Spacer(Modifier.height(RihlamSpacing.xl))
-        ProgressHero(showingUp = 0, total = 7)
+        ProgressHero(
+            marked = state.markedCount,
+            total = state.totalActions,
+            progress = state.weightedProgress,
+        )
 
         Spacer(Modifier.height(RihlamSpacing.xxl))
-
-        // after the ProgressHero call and its trailing Spacer, before the final Spacer:
-
-        Spacer(Modifier.height(RihlamSpacing.xxl))
-
         Text(
             text = "TODAY'S ACTIONS",
             style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-
         Spacer(Modifier.height(RihlamSpacing.sm))
 
         ActionsBlock(
-            actions = listOf(
-                ActionPreview("Read 10 pages", "7:00 AM"),
-                ActionPreview("Pray on time", "9:00 AM"),
-                ActionPreview("Walk 30 minutes", "5:00 PM"),
-            ),
+            actions = state.actions,
+            onStateChange = { id, newState ->
+                state = state.copy(
+                    actions = state.actions.map {
+                        if (it.id == id) {
+                            it.copy(state = if (it.state == newState) null else newState)
+                        } else {
+                            it
+                        }
+                    },
+                )
+            },
         )
 
         Spacer(Modifier.height(RihlamSpacing.md))
-        RestToggle()
 
-        Spacer(Modifier.height(RihlamSpacing.xl))
+        RestToggle(
+            isOn = state.isRestDay,
+            onToggle = { state = state.copy(isRestDay = !state.isRestDay) },
+        )
 
-        ReflectionCard()
+        Spacer(Modifier.height(RihlamSpacing.md))
+
+        ReflectionCard(
+            value = state.reflection,
+            onValueChange = { state = state.copy(reflection = it) },
+        )
+
+        Spacer(Modifier.height(RihlamSpacing.xxl))
     }
 }
 
 @Composable
-private fun ProgressHero(showingUp: Int, total: Int, modifier: Modifier = Modifier) {
+private fun ProgressHero(
+    marked: Int,
+    total: Int,
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -113,7 +144,7 @@ private fun ProgressHero(showingUp: Int, total: Int, modifier: Modifier = Modifi
             )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = "$showingUp",
+                    text = "$marked",
                     style = Mono.copy(fontSize = 17.sp),
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -124,9 +155,7 @@ private fun ProgressHero(showingUp: Int, total: Int, modifier: Modifier = Modifi
                 )
             }
         }
-
         Spacer(Modifier.height(RihlamSpacing.sm))
-
         Box(
             Modifier
                 .fillMaxWidth()
@@ -136,25 +165,17 @@ private fun ProgressHero(showingUp: Int, total: Int, modifier: Modifier = Modifi
         ) {
             Box(
                 Modifier
-                    .fillMaxWidth(if (total == 0) 0f else showingUp / total.toFloat())
+                    .fillMaxWidth(progress.coerceIn(0f, 1f))
                     .height(4.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),
             )
         }
-
         Spacer(Modifier.height(RihlamSpacing.sm))
-
         Text(
-            text = "$showingUp of $total active days",
+            text = "$marked of $total actions",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun showScreen(){
-    TodayScreen()
 }

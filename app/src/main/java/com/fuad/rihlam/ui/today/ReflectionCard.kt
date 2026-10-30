@@ -28,9 +28,11 @@ import com.fuad.rihlam.ui.theme.Shapes
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 
 @Composable
-fun ReflectionCard(modifier: Modifier = Modifier) {
-    var text by remember { mutableStateOf("") }
-
+fun ReflectionCard(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = Shapes.large,
@@ -48,8 +50,8 @@ fun ReflectionCard(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(RihlamSpacing.xs))
             ReflectionField(
-                value = text,
-                onValueChange = { text = it },
+                value = value,
+                onValueChange = onValueChange,
             )
             Spacer(Modifier.height(RihlamSpacing.xs))
             Text(

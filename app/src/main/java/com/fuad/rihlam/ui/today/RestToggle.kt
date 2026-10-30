@@ -1,6 +1,7 @@
 package com.fuad.rihlam.ui.today
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import com.fuad.rihlam.ui.theme.RihlamSpacing
 @Composable
 fun RestToggle(
     isOn: Boolean = false,
+    onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -44,6 +46,7 @@ fun RestToggle(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clickable(onClick = onToggle)
                 .padding(
                     horizontal = RihlamSpacing.md,
                     vertical = RihlamSpacing.sm,
