@@ -69,7 +69,7 @@ fun AddActionSection(
                 ),
         ) {
             Text(
-                text = "+  Add another action",
+                text = "+  Add action",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
