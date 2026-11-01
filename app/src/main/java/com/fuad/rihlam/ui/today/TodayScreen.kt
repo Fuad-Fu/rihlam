@@ -1,7 +1,5 @@
 package com.fuad.rihlam.ui.today
 
-
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -20,7 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,8 +47,20 @@ fun TodayScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val allActionsSettled = uiState.actions.isNotEmpty() && uiState.actions.all { it.state != null }
+    val showReflection = uiState.isRestDay || allActionsSettled
+
+    val showRestToggle = uiState.actions.isEmpty()
+    var reflectionDialogVisible by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(showReflection, uiState.reflection) {
+        if (showReflection && uiState.reflection.isBlank() && !reflectionDialogVisible) {
+            reflectionDialogVisible = true
+        }
+    }
+
     Scaffold(
-        containerColor = Color.Transparent, // so the doodles show through
+        containerColor = Color.Transparent,
         modifier = modifier
             .background(bg)
             .doodleBackground(
@@ -63,7 +77,6 @@ fun TodayScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
                 .padding(horizontal = RihlamSpacing.lg)
-
         ) {
             Spacer(Modifier.height(RihlamSpacing.lg))
 
@@ -93,8 +106,8 @@ fun TodayScreen(
                     )
                     if (uiState.actions.size > 1) {
                         Text(
-                            text = if (uiState.actionsExpanded) "Collapse" else "Show all ${uiState.actions.size}",
-                            style = Mono.copy(fontSize = 12.sp, letterSpacing = 0.06.em),
+                            text = if (uiState.actionsExpanded) "Hide" else "Show all",
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
@@ -117,17 +130,32 @@ fun TodayScreen(
                 AddActionSection(onAdd = viewModel::onActionAdd)
             }
 
-            Spacer(Modifier.height(RihlamSpacing.md))
+            if(showRestToggle){
+                Spacer(Modifier.height(RihlamSpacing.md))
+                RestToggle(isOn = uiState.isRestDay, onToggle = viewModel::onRestToggle)
+            }
 
-            RestToggle(isOn = uiState.isRestDay, onToggle = viewModel::onRestToggle)
+            if (showReflection) {
 
-            Spacer(Modifier.height(RihlamSpacing.md))
-            ReflectionCard(
-                value = uiState.reflection,
-                onValueChange = viewModel::onReflectionChange
-            )
+                Spacer(Modifier.height(RihlamSpacing.md))
+                ReflectionPrompt(
+                    currentReflection = uiState.reflection,
+                    onClick = { reflectionDialogVisible = true }
+                )
+            }
 
+            Spacer(Modifier.height(RihlamSpacing.xxl))
         }
     }
 
+    if (reflectionDialogVisible) {
+        ReflectionDialog(
+            initialValue = uiState.reflection,
+            onSave = { newValue ->
+                viewModel.onReflectionChange(newValue)
+                reflectionDialogVisible = false
+            },
+            onDismiss = { reflectionDialogVisible = false }
+        )
+    }
 }
