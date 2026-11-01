@@ -1,5 +1,6 @@
 package com.fuad.rihlam.ui.today
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,20 +18,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.painterResource
-import com.composables.icons.lucide.R as LucideR
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.fuad.rihlam.ui.theme.Shapes
 import com.fuad.rihlam.ui.theme.RihlamSpacing
+import com.fuad.rihlam.ui.theme.Shapes
+import com.composables.icons.lucide.R as LucideR
 
 @Composable
 fun RestToggle(
-    isOn: Boolean = false,
+    isOn: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -38,19 +39,13 @@ fun RestToggle(
         modifier = modifier.fillMaxWidth(),
         shape = Shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline,
-        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onToggle)
-                .padding(
-                    horizontal = RihlamSpacing.md,
-                    vertical = RihlamSpacing.sm,
-                ),
+                .padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.sm),
         ) {
@@ -62,7 +57,7 @@ fun RestToggle(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                   painter = painterResource(LucideR.drawable.lucide_ic_moon),
+                    painter = painterResource(LucideR.drawable.lucide_ic_moon),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(16.dp),
@@ -90,22 +85,21 @@ fun RestToggle(
 
 @Composable
 private fun SwitchPill(isOn: Boolean, modifier: Modifier = Modifier) {
-    val trackColor = if (isOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant
-    val thumbColor = MaterialTheme.colorScheme.surface
+    val track = if (isOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant
 
     Box(
         modifier = modifier
             .size(width = 40.dp, height = 24.dp)
             .clip(CircleShape)
-            .background(trackColor),
-    ) {
+            .background(track)
+    ){
         Box(
             Modifier
                 .align(if (isOn) Alignment.CenterEnd else Alignment.CenterStart)
                 .padding(2.dp)
                 .size(20.dp)
                 .clip(CircleShape)
-                .background(thumbColor),
+                .background(MaterialTheme.colorScheme.surface)
         )
     }
 }

@@ -27,10 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.fuad.rihlam.ui.theme.Mono
-import com.fuad.rihlam.ui.theme.Shapes
 import com.fuad.rihlam.ui.theme.RihlamSpacing
+import com.fuad.rihlam.ui.theme.Shapes
 import com.composables.icons.lucide.R as LucideR
-
 @Composable
 fun ActionsBlock(
     actions: List<ActionUi>,
@@ -69,6 +68,30 @@ fun ActionsBlock(
 }
 
 @Composable
+private fun EmptyActionsHint() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(RihlamSpacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "No actions yet.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(RihlamSpacing.xxs))
+        Text(
+            text = "Add one below to begin.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        )
+    }
+}
+
+
+
+@Composable
 private fun ActionRow(
     action: ActionUi,
     onStateChange: (ActionState) -> Unit,
@@ -84,10 +107,7 @@ private fun ActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(rowBg)
-            .padding(
-                horizontal = RihlamSpacing.md,
-                vertical = RihlamSpacing.lg,
-            ),
+            .padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.lg),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -125,31 +145,6 @@ private fun ActionRow(
         StateSegment(selected = action.state, onSelect = onStateChange)
     }
 }
-
-@Composable
-private fun EmptyActionsHint() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(RihlamSpacing.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = "No actions yet.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(RihlamSpacing.xxs))
-        Text(
-            text = "Add one below to begin.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-        )
-    }
-}
-
-// StateSegment + SegmentButton — unchanged from the previous version.
-// Paste them here if you're replacing the whole file.
 
 @Composable
 private fun StateSegment(
@@ -195,16 +190,16 @@ private fun SegmentButton(
     isSelected: Boolean,
     selectedColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+    modifier: Modifier = Modifier
+){
     Box(
         modifier = modifier
             .height(32.dp)
             .clip(RoundedCornerShape(7.dp))
             .background(if (isSelected) selectedColor else Color.Transparent)
             .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
+        contentAlignment = Alignment.Center
+    ){
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,

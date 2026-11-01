@@ -24,8 +24,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.fuad.rihlam.ui.theme.Shapes
 import com.fuad.rihlam.ui.theme.RihlamSpacing
+import com.fuad.rihlam.ui.theme.Shapes
 import com.composables.icons.lucide.R as LucideR
 
 @Composable
@@ -56,10 +56,7 @@ fun RestDayMessage(modifier: Modifier = Modifier) {
                         x += spacing
                     }
                 }
-                .padding(
-                    horizontal = RihlamSpacing.xl,
-                    vertical = RihlamSpacing.xxl,
-                ),
+                .padding(horizontal = RihlamSpacing.xl, vertical = RihlamSpacing.xxl),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

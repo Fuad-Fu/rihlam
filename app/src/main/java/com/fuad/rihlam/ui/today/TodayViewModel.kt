@@ -1,14 +1,16 @@
 package com.fuad.rihlam.ui.today
 
 import androidx.lifecycle.ViewModel
+import com.fuad.rihlam.ui.today.TodayUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-class TodayViewModel : ViewModel() {
+class TodayViewModel: ViewModel() {
 
     private val _uiState = MutableStateFlow(sampleState())
+
     val uiState: StateFlow<TodayUiState> = _uiState.asStateFlow()
 
     fun onActionStateChange(id: String, newState: ActionState) {
@@ -25,10 +27,6 @@ class TodayViewModel : ViewModel() {
         }
     }
 
-    fun onActionDelete(id: String) {
-        _uiState.update { it.copy(actions = it.actions.filterNot { a -> a.id == id }) }
-    }
-
     fun onActionAdd(text: String, time: String) {
         _uiState.update {
             it.copy(
@@ -40,6 +38,10 @@ class TodayViewModel : ViewModel() {
                 actionsExpanded = true,
             )
         }
+    }
+
+    fun onActionDelete(id: String) {
+        _uiState.update { it.copy(actions = it.actions.filterNot { a -> a.id == id }) }
     }
 
     fun onRestToggle() {
@@ -54,7 +56,7 @@ class TodayViewModel : ViewModel() {
         _uiState.update { it.copy(actionsExpanded = !it.actionsExpanded) }
     }
 
-    // Temporary until Sprint 3 (Room) provides real persisted data.
+    // Temporary sample data — replaced by Room in Sprint 3.
     private fun sampleState(): TodayUiState = TodayUiState(
         actions = listOf(
             ActionUi("a1", "Read 10 pages", "7:00 AM"),

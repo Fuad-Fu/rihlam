@@ -1,7 +1,5 @@
 package com.fuad.rihlam.ui.today
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,11 +38,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.fuad.rihlam.ui.theme.Mono
-import com.fuad.rihlam.ui.theme.Shapes
 import com.fuad.rihlam.ui.theme.RihlamSpacing
+import com.fuad.rihlam.ui.theme.Shapes
 import kotlinx.datetime.LocalTime
 
-@RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddActionSection(
@@ -63,10 +60,7 @@ fun AddActionSection(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
                 .clickable { expanded = true }
-                .padding(
-                    horizontal = RihlamSpacing.xxs,
-                    vertical = RihlamSpacing.sm,
-                ),
+                .padding(horizontal = RihlamSpacing.xxs, vertical = RihlamSpacing.sm),
         ) {
             Text(
                 text = "+  Add action",
@@ -193,10 +187,7 @@ private fun FormField(
             .fillMaxWidth()
             .clip(RoundedCornerShape(11.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(
-                horizontal = RihlamSpacing.sm,
-                vertical = RihlamSpacing.sm,
-            )
+            .padding(horizontal = RihlamSpacing.sm, vertical = RihlamSpacing.sm)
             .focusRequester(focusRequester),
         decorationBox = { innerTextField ->
             Box {
@@ -213,7 +204,6 @@ private fun FormField(
     )
 }
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun TimeButton(
     time: LocalTime?,
@@ -292,8 +282,6 @@ private fun SecondaryButton(
     }
 }
 
-
-@RequiresApi(Build.VERSION_CODES.O)
 private fun formatTime(t: LocalTime): String {
     val h = t.hour
     val m = t.minute
