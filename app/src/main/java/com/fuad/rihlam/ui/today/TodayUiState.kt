@@ -1,27 +1,27 @@
 package com.fuad.rihlam.ui.today
 
-enum class ActionState { Done, Minimum, Missed}
+enum class ActionState { Done, Minimum, Missed }
 
 data class ActionUi(
     val id: String,
     val text: String,
     val time: String,
     val state: ActionState? = null,
+    val sortOrder: Int = 0,
 )
 
 data class TodayUiState(
     val actions: List<ActionUi> = emptyList(),
     val isRestDay: Boolean = false,
     val reflection: String = "",
-    val actionsExpanded: Boolean = true
-){
-    val markedCount: Int get() = actions.count { it.state != null  }
+    val actionsExpanded: Boolean = false,
+) {
+    val markedCount: Int get() = actions.count { it.state != null }
     val totalActions: Int get() = actions.size
 
     val weightedProgress: Float
         get() {
             if (actions.isEmpty()) return 0f
-
             val sum = actions.sumOf {
                 when (it.state) {
                     ActionState.Done -> 1.0
@@ -30,7 +30,6 @@ data class TodayUiState(
                     null -> 0.0
                 }
             }
-
-            return (sum/actions.size).toFloat()
+            return (sum / actions.size).toFloat()
         }
 }

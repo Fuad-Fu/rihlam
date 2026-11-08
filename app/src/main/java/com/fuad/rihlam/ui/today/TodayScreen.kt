@@ -27,11 +27,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.fuad.rihlam.data.local.RihlamDatabase
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.components.doodleBackground
 import com.fuad.rihlam.ui.theme.Mono
@@ -40,7 +44,7 @@ import com.fuad.rihlam.ui.theme.RihlamSpacing
 @Composable
 fun TodayScreen(
     modifier: Modifier = Modifier,
-    viewModel: TodayViewModel = viewModel()
+    viewModel: TodayViewModel = todayViewModel()
 ) {
     val dark = isSystemInDarkTheme()
     val bg = MaterialTheme.colorScheme.background
@@ -158,4 +162,16 @@ fun TodayScreen(
             onDismiss = { reflectionDialogVisible = false }
         )
     }
+}
+
+@Composable
+private fun todayViewModel(): TodayViewModel {
+    val context = LocalContext.current.applicationContext
+    return viewModel(
+        factory = viewModelFactory {
+            initializer {
+                TodayViewModel(RihlamDatabase.get(context).dayDao())
+            }
+        },
+    )
 }

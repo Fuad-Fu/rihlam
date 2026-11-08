@@ -1,67 +1,122 @@
 package com.fuad.rihlam.ui.today
 
 import androidx.lifecycle.ViewModel
-import com.fuad.rihlam.ui.today.TodayUiState
+import androidx.lifecycle.viewModelScope
+import com.fuad.rihlam.data.local.DayActionEntity
+import com.fuad.rihlam.data.local.DayDao
+import com.fuad.rihlam.data.local.DayEntity
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
-class TodayViewModel: ViewModel() {
+class TodayViewModel(
+    private val dayDao: DayDao,
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(sampleState())
+    private val today: LocalDate = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+    private val expandedFlow = MutableStateFlow(false)
 
-    val uiState: StateFlow<TodayUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<TodayUiState> = combine(
+        dayDao.observeDay(today),
+        dayDao.observeActions(today),
+        expandedFlow,
+    ) { day, actions, expanded ->
+        TodayUiState(
+            actions = actions.map { it.toUi() },
+            isRestDay = day?.isRestDay ?: false,
+            reflection = day?.reflection ?: "",
+            actionsExpanded = expanded,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = TodayUiState(),
+    )
 
     fun onActionStateChange(id: String, newState: ActionState) {
-        _uiState.update { current ->
-            current.copy(
-                actions = current.actions.map {
-                    if (it.id == id) {
-                        it.copy(state = if (it.state == newState) null else newState)
-                    } else {
-                        it
-                    }
-                },
-            )
-        }
-    }
-
-    fun onActionAdd(text: String, time: String) {
-        _uiState.update {
-            it.copy(
-                actions = it.actions + ActionUi(
-                    id = "a_${System.currentTimeMillis()}",
-                    text = text,
-                    time = time,
+        viewModelScope.launch {
+            val action = uiState.value.actions.find { it.id == id } ?: return@launch
+            val next = if (action.state == newState) null else newState
+            dayDao.upsertActionEnsuringDay(
+                DayActionEntity(
+                    id = action.id,
+                    dayDate = today,
+                    text = action.text,
+                    time = action.time,
+                    state = next?.name,
+                    sortOrder = action.sortOrder,
                 ),
-                actionsExpanded = true,
             )
         }
     }
 
     fun onActionDelete(id: String) {
-        _uiState.update { it.copy(actions = it.actions.filterNot { a -> a.id == id }) }
+        viewModelScope.launch {
+            dayDao.deleteAction(id)
+        }
+    }
+
+    fun onActionAdd(text: String, time: String) {
+        viewModelScope.launch {
+            val current = uiState.value
+            val nextOrder = (current.actions.maxOfOrNull { it.sortOrder } ?: -1) + 1
+            dayDao.upsertActionEnsuringDay(
+                DayActionEntity(
+                    id = "a_${System.currentTimeMillis()}",
+                    dayDate = today,
+                    text = text,
+                    time = time,
+                    state = null,
+                    sortOrder = nextOrder,
+                ),
+            )
+            expandedFlow.value = true
+        }
     }
 
     fun onRestToggle() {
-        _uiState.update { it.copy(isRestDay = !it.isRestDay) }
+        viewModelScope.launch {
+            val current = uiState.value
+            dayDao.upsertDay(
+                DayEntity(
+                    date = today,
+                    isRestDay = !current.isRestDay,
+                    reflection = current.reflection,
+                ),
+            )
+        }
     }
 
     fun onReflectionChange(value: String) {
-        _uiState.update { it.copy(reflection = value) }
+        viewModelScope.launch {
+            val current = uiState.value
+            dayDao.upsertDay(
+                DayEntity(
+                    date = today,
+                    isRestDay = current.isRestDay,
+                    reflection = value,
+                ),
+            )
+        }
     }
 
     fun onActionsExpandedToggle() {
-        _uiState.update { it.copy(actionsExpanded = !it.actionsExpanded) }
+        expandedFlow.value = !expandedFlow.value
     }
-
-    // Temporary sample data — replaced by Room in Sprint 3.
-    private fun sampleState(): TodayUiState = TodayUiState(
-        actions = listOf(
-            ActionUi("a1", "Read 10 pages", "7:00 AM"),
-            ActionUi("a2", "Pray on time", "9:00 AM"),
-            ActionUi("a3", "Walk 30 minutes", "5:00 PM"),
-        ),
-    )
 }
+
+private fun DayActionEntity.toUi() = ActionUi(
+    id = id,
+    text = text,
+    time = time,
+    state = state?.let { runCatching { ActionState.valueOf(it) }.getOrNull() },
+    sortOrder = sortOrder,
+)
+
+
