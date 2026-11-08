@@ -1,0 +1,29 @@
+package com.fuad.rihlam.data.local
+
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Upsert
+import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
+
+@Dao
+interface DayDao {
+
+    @Query("SELECT * FROM days WHERE date = :date")
+    fun observeDay(date: LocalDate): Flow<DayEntity?>
+
+    @Query("SELECT * FROM day_actions WHERE dayDate = :date ORDER BY sortOrder")
+    fun observeActions(date: LocalDate): Flow<List<DayActionEntity>>
+
+    @Upsert
+    suspend fun upsertDay(day: DayEntity)
+
+    @Upsert
+    suspend fun upsertAction(action: DayActionEntity)
+
+    @Query("DELETE FROM day_actions WHERE id = :id")
+    suspend fun deleteAction(id: String)
+
+    @Query("DELETE FROM day_actions WHERE dayDate = :date")
+    suspend fun deleteActionsForDay(date: LocalDate)
+}
