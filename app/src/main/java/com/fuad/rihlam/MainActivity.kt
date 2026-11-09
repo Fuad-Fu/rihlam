@@ -9,6 +9,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fuad.rihlam.data.local.RihlamDatabase
+import com.fuad.rihlam.navigation.RihlamNav
 import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.today.TodayScreen
 import com.fuad.rihlam.ui.today.TodayViewModel
@@ -31,7 +32,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             RihlamTheme {
-                TodayScreen(viewModel = todayVm)
+                RihlamNav(todayViewModel = todayVm)
             }
         }
     }

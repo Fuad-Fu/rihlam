@@ -1,4 +1,4 @@
-package com.fuad.rihlam.ui.components
+package com.fuad.rihlam.navigation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fuad.rihlam.ui.theme.RihlamSpacing
 
 @Composable
 fun RihlamBottomBar(
@@ -44,10 +46,10 @@ fun RihlamBottomBar(
     selected: Tab,
     onSelect: (Tab) -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    containerColor: Color = MaterialTheme.colorScheme.background,
     selectedColor: Color = MaterialTheme.colorScheme.primary,
-    unselectedColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    dividerColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    unselectedColor: Color = MaterialTheme.colorScheme.onBackground,
+    dividerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
     Column(modifier = modifier.background(containerColor)) {
         HorizontalDivider(thickness = 1.dp, color = dividerColor)
@@ -117,14 +119,8 @@ private fun RowScope.BottomBarItem(
         verticalArrangement = Arrangement.Center,
     ) {
         // Small indicator that grows above the selected tab
-        Box(
-            modifier = Modifier
-                .width(22.dp * indicator)
-                .height(3.dp)
-                .clip(RoundedCornerShape(50))
-                .background(selectedColor),
-        )
-        Spacer(Modifier.height(6.dp))
+
+        Spacer(Modifier.height(RihlamSpacing.xxs))
         Icon(
             painter = painterResource(tab.iconRes),
             contentDescription = null, // the label below describes it
@@ -135,7 +131,7 @@ private fun RowScope.BottomBarItem(
         Text(
             text = tab.label,
             color = color,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
         )
     }

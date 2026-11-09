@@ -1,4 +1,4 @@
-package com.fuad.rihlam.ui.navigation
+package com.fuad.rihlam.navigation
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
@@ -9,4 +9,4 @@ data object TodayRoute : NavKey
 data object WeekRoute : NavKey
 
 @Serializable
-data object PlanRoute : NavKey
+data object GoalRoute : NavKey
