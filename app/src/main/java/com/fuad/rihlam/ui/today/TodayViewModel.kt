@@ -32,11 +32,12 @@ class TodayViewModel(
             isRestDay = day?.isRestDay ?: false,
             reflection = day?.reflection ?: "",
             actionsExpanded = expanded,
+            isLoading = false,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = TodayUiState(),
+        initialValue = TodayUiState(isLoading = true),
     )
 
     fun onActionStateChange(id: String, newState: ActionState) {

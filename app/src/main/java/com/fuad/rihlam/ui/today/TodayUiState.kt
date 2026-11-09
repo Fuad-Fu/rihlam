@@ -15,6 +15,7 @@ data class TodayUiState(
     val isRestDay: Boolean = false,
     val reflection: String = "",
     val actionsExpanded: Boolean = false,
+    val isLoading: Boolean = true,
 ) {
     val markedCount: Int get() = actions.count { it.state != null }
     val totalActions: Int get() = actions.size

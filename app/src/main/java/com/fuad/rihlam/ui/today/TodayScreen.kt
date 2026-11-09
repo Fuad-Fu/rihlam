@@ -44,7 +44,7 @@ import com.fuad.rihlam.ui.theme.RihlamSpacing
 @Composable
 fun TodayScreen(
     modifier: Modifier = Modifier,
-    viewModel: TodayViewModel = todayViewModel()
+    viewModel: TodayViewModel
 ) {
     val dark = isSystemInDarkTheme()
     val bg = MaterialTheme.colorScheme.background
@@ -95,43 +95,45 @@ fun TodayScreen(
 
             Spacer(Modifier.height(RihlamSpacing.xl))
 
-            if (uiState.isRestDay) {
-                RestDayMessage()
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "TODAY'S ACTIONS",
-                        style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (uiState.actions.size > 1) {
+            when {
+                uiState.isLoading -> Unit  // nothing rendered, avoid empty-state flash
+                uiState.isRestDay -> RestDayMessage()
+                else -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = if (uiState.actionsExpanded) "Hide" else "Show all",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable(onClick = viewModel::onActionsExpandedToggle)
-                                .padding(horizontal = RihlamSpacing.xs, vertical = RihlamSpacing.xxs),
+                            text = "TODAY'S ACTIONS",
+                            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (uiState.actions.size > 1) {
+                            Text(
+                                text = if (uiState.actionsExpanded) "Hide" else "Show all",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable(onClick = viewModel::onActionsExpandedToggle)
+                                    .padding(horizontal = RihlamSpacing.xs, vertical = RihlamSpacing.xxs),
+                            )
+                        }
                     }
+
+                    Spacer(Modifier.height(RihlamSpacing.sm))
+
+                    ActionsBlock(
+                        actions = if (uiState.actionsExpanded) uiState.actions else uiState.actions.take(1),
+                        onStateChange = viewModel::onActionStateChange,
+                        onDelete = viewModel::onActionDelete,
+                    )
+
+                    Spacer(Modifier.height(RihlamSpacing.xs))
+
+                    AddActionSection(onAdd = viewModel::onActionAdd)
                 }
-
-                Spacer(Modifier.height(RihlamSpacing.sm))
-
-                ActionsBlock(
-                    actions = if (uiState.actionsExpanded) uiState.actions else uiState.actions.take(1),
-                    onStateChange = viewModel::onActionStateChange,
-                    onDelete = viewModel::onActionDelete,
-                )
-
-                Spacer(Modifier.height(RihlamSpacing.xs))
-
-                AddActionSection(onAdd = viewModel::onActionAdd)
             }
 
             if(showRestToggle){
