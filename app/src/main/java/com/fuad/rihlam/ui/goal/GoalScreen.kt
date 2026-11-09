@@ -1,4 +1,4 @@
-package com.fuad.rihlam.ui.plan
+package com.fuad.rihlam.ui.goal
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,7 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 @Composable
-fun PlanScreen(modifier: Modifier = Modifier) {
+fun GoalScreen(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
