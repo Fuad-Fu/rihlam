@@ -12,6 +12,14 @@ interface WeekGoalDao {
     @Query("SELECT * FROM week_goals WHERE weekNumber = :weekNumber")
     fun observeWeek(weekNumber: Int): Flow<List<WeekGoalEntity>>
 
+    @Query("""
+        SELECT COUNT(*) FROM week_goals
+        WHERE weekNumber = :week
+          AND skipped = 0
+          AND outcome IS NULL
+    """)
+    fun observeUnmarkedCount(week: Int): Flow<Int>
+
     @Upsert
     suspend fun upsert(entry: WeekGoalEntity)
 

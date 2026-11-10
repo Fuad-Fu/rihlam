@@ -14,8 +14,11 @@ data class WeekGoalUi(
 )
 
 data class WeekUiState(
-    val weekNumber: Int = 1,
+    val displayedWeekNumber: Int = 1,
+    val currentWeekNumber: Int = 1,
     val totalWeeks: Int = 13,
+    val isForced: Boolean = false,
+    val forcedUnmarkedCount: Int = 0,
     val goals: List<WeekGoalUi> = emptyList(),
     val isCommitted: Boolean = false,
     val isLoading: Boolean = true,

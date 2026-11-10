@@ -7,10 +7,12 @@ import com.fuad.rihlam.data.local.dao.WeekGoalDao
 import com.fuad.rihlam.data.local.entity.GoalEntity
 import com.fuad.rihlam.data.local.entity.WeekGoalEntity
 import com.fuad.rihlam.domain.PlanConfig
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -41,39 +43,51 @@ class WeekViewModel(
         }
     }
 
-    val uiState: StateFlow<WeekUiState> = combine(
-        goalDao.observeAll(),
-        weekGoalDao.observeWeek(currentWeek),
-        draftFlow,
-    ) { goals, weekGoals, drafts ->
-        val weekByGoal = weekGoals.associateBy { it.goalId }
-        WeekUiState(
-            weekNumber = currentWeek,
-            totalWeeks = planConfig.totalWeeks,
-            goals = goals.map { g ->
-                val entry = weekByGoal[g.id]
-                val draft = drafts[g.id] ?: WeekGoalDraft()
-                WeekGoalUi(
-                    goalId = g.id,
-                    name = g.name,
-                    description = g.description,
-                    tier = g.tier,
-                    outcome = entry?.outcome?.let { name ->
-                        runCatching { WeeklyOutcome.valueOf(name) }.getOrNull()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<WeekUiState> = weekGoalDao
+        .observeUnmarkedCount((currentWeek - 1).coerceAtLeast(0))
+        .flatMapLatest { unmarkedCount ->
+            val isForced = unmarkedCount > 0
+            val displayWeek = if (isForced) currentWeek - 1 else currentWeek
+
+            combine(
+                goalDao.observeAll(),
+                weekGoalDao.observeWeek(displayWeek),
+                draftFlow,
+            ) { goals, weekGoals, drafts ->
+                val weekByGoal = weekGoals.associateBy { it.goalId }
+                WeekUiState(
+                    displayedWeekNumber = displayWeek,
+                    currentWeekNumber = currentWeek,
+                    totalWeeks = planConfig.totalWeeks,
+                    isForced = isForced,
+                    forcedUnmarkedCount = unmarkedCount,
+                    goals = goals.map { g ->
+                        val entry = weekByGoal[g.id]
+                        val draft = drafts[g.id] ?: WeekGoalDraft()
+                        WeekGoalUi(
+                            goalId = g.id,
+                            name = g.name,
+                            description = g.description,
+                            tier = g.tier,
+                            outcome = entry?.outcome?.let { name ->
+                                runCatching { WeeklyOutcome.valueOf(name) }.getOrNull()
+                            },
+                            note = entry?.note ?: draft.note,
+                            skipped = entry?.skipped ?: draft.skipped,
+                            hasCommitment = entry != null,
+                        )
                     },
-                    note = entry?.note ?: draft.note,
-                    skipped = entry?.skipped ?: draft.skipped,
-                    hasCommitment = entry != null,
+                    isCommitted = weekGoals.isNotEmpty(),
+                    isLoading = false,
                 )
-            },
-            isCommitted = weekGoals.isNotEmpty(),
-            isLoading = false,
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = WeekUiState(isLoading = true),
         )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = WeekUiState(isLoading = true),
-    )
 
     fun onSkipToggle(goalId: String) {
         draftFlow.update { current ->
@@ -103,7 +117,7 @@ class WeekViewModel(
 
             weekGoalDao.upsert(
                 WeekGoalEntity(
-                    weekNumber = currentWeek,
+                    weekNumber = state.displayedWeekNumber,
                     goalId = goalId,
                     outcome = next?.name,
                     note = goal.note,

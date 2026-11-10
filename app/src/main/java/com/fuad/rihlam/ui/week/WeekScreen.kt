@@ -58,7 +58,10 @@ fun WeekScreen(
             .padding(horizontal = RihlamSpacing.lg),
     ) {
         Text(
-            text = "WEEK ${state.weekNumber} OF ${state.totalWeeks}",
+            text = if (state.isForced)
+                "WEEK ${state.displayedWeekNumber} OF ${state.totalWeeks} · FINISHING"
+            else
+                "WEEK ${state.displayedWeekNumber} OF ${state.totalWeeks}",
             style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
             color = MaterialTheme.colorScheme.secondary,
         )
@@ -66,7 +69,11 @@ fun WeekScreen(
         Spacer(Modifier.height(RihlamSpacing.xs))
 
         Text(
-            text = if (state.isCommitted) "This week's proof" else "Commit this week",
+            text = when {
+                state.isForced -> "Finish this week"
+                state.isCommitted -> "This week's proof"
+                else -> "Commit this week"
+            },
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -75,6 +82,10 @@ fun WeekScreen(
 
         when {
             state.isLoading -> Unit
+            state.isForced -> ForcedMode(
+                state = state,
+                onOutcomeCycle = viewModel::onOutcomeCycle,
+            )
             state.isCommitted -> CheckMode(
                 state = state,
                 onOutcomeCycle = viewModel::onOutcomeCycle,
@@ -88,6 +99,52 @@ fun WeekScreen(
         }
 
         Spacer(Modifier.height(RihlamSpacing.xxl))
+    }
+}
+
+@Composable
+private fun ForcedMode(
+    state: WeekUiState,
+    onOutcomeCycle: (String) -> Unit,
+) {
+    Column {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = Shapes.large,
+            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)),
+        ) {
+            Column(Modifier.padding(RihlamSpacing.md)) {
+                Text(
+                    text = "UNFINISHED · WEEK ${state.displayedWeekNumber}",
+                    style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                Spacer(Modifier.height(RihlamSpacing.xs))
+                Text(
+                    text = buildString {
+                        append(state.forcedUnmarkedCount)
+                        append(' ')
+                        append(
+                            if (state.forcedUnmarkedCount == 1) "commitment needs"
+                            else "commitments need"
+                        )
+                        append(" a verdict before Week ")
+                        append(state.currentWeekNumber)
+                        append('.')
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(RihlamSpacing.lg))
+
+        CheckMode(
+            state = state,
+            onOutcomeCycle = onOutcomeCycle,
+        )
     }
 }
 
