@@ -22,6 +22,7 @@ import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.today.TodayScreen
 import com.fuad.rihlam.ui.today.TodayViewModel
 import com.fuad.rihlam.ui.week.WeekScreen
+import com.fuad.rihlam.ui.week.WeekViewModel
 import com.composables.icons.lucide.R as LucidR
 
 enum class Tab(
@@ -37,6 +38,7 @@ enum class Tab(
 @Composable
 fun RihlamNav(
     todayViewModel: TodayViewModel,
+    weekViewModel: WeekViewModel,
     modifier: Modifier = Modifier,
 ) {
     var selectedTabName by rememberSaveable { mutableStateOf(Tab.Today.name) }
@@ -90,7 +92,7 @@ fun RihlamNav(
             modifier = Modifier.padding(innerPadding).padding(top = RihlamSpacing.sm),
             entryProvider = entryProvider {
                 entry<TodayRoute> { TodayScreen(viewModel = todayViewModel) }
-                entry<WeekRoute> { WeekScreen() }
+                entry<WeekRoute> { WeekScreen(viewModel = weekViewModel) }
                 entry<GoalRoute> { GoalScreen() }
             },
         )

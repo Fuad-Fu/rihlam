@@ -9,21 +9,33 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fuad.rihlam.data.local.RihlamDatabase
+import com.fuad.rihlam.domain.PlanConfig
 import com.fuad.rihlam.navigation.RihlamNav
 import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.today.TodayScreen
 import com.fuad.rihlam.ui.today.TodayViewModel
+import com.fuad.rihlam.ui.week.WeekViewModel
+import kotlinx.datetime.LocalDate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        val dao = RihlamDatabase.get(applicationContext).dayDao()
-        val factory = viewModelFactory {
-            initializer { TodayViewModel(dao) }
+        val db = RihlamDatabase.get(applicationContext)
+        val planConfig = PlanConfig(
+            startDate = LocalDate(2026, 10, 25),
+            endDate = LocalDate(2027, 1, 22),
+        )
+
+        val todayFactory = viewModelFactory {
+            initializer { TodayViewModel(db.dayDao()) }
         }
-        val todayVm: TodayViewModel by viewModels { factory }
+        val weekFactory = viewModelFactory {
+            initializer { WeekViewModel(db.goalDao(), db.weekGoalDao(), planConfig) }
+        }
+        val todayVm: TodayViewModel by viewModels { todayFactory }
+        val weekVm: WeekViewModel by viewModels { weekFactory }
 
         splashScreen.setKeepOnScreenCondition {
             todayVm.uiState.value.isLoading
@@ -32,7 +44,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             RihlamTheme {
-                RihlamNav(todayViewModel = todayVm)
+                RihlamNav(todayViewModel = todayVm, weekViewModel = weekVm)
             }
         }
     }
