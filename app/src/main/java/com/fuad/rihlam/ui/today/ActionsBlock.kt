@@ -40,7 +40,7 @@ fun ActionsBlock(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = Shapes.large,
-        color = MaterialTheme.colorScheme.surface,
+        MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column {

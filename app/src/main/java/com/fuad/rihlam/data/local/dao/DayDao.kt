@@ -1,9 +1,11 @@
-package com.fuad.rihlam.data.local
+package com.fuad.rihlam.data.local.dao
 
 import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import com.fuad.rihlam.data.local.entity.DayActionEntity
+import com.fuad.rihlam.data.local.entity.DayEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 

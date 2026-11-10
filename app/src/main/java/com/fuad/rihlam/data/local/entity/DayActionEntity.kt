@@ -1,4 +1,4 @@
-package com.fuad.rihlam.data.local
+package com.fuad.rihlam.data.local.entity
 
 import androidx.room3.Entity
 import androidx.room3.ForeignKey

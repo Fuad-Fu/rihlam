@@ -2,9 +2,9 @@ package com.fuad.rihlam.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.fuad.rihlam.data.local.DayActionEntity
-import com.fuad.rihlam.data.local.DayDao
-import com.fuad.rihlam.data.local.DayEntity
+import com.fuad.rihlam.data.local.entity.DayActionEntity
+import com.fuad.rihlam.data.local.dao.DayDao
+import com.fuad.rihlam.data.local.entity.DayEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

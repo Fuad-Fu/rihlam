@@ -1,0 +1,23 @@
+package com.fuad.rihlam.data.local.dao
+
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Upsert
+import com.fuad.rihlam.data.local.entity.WeekGoalEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface WeekGoalDao {
+
+    @Query("SELECT * FROM week_goals WHERE weekNumber = :weekNumber")
+    fun observeWeek(weekNumber: Int): Flow<List<WeekGoalEntity>>
+
+    @Upsert
+    suspend fun upsert(entry: WeekGoalEntity)
+
+    @Upsert
+    suspend fun upsertAll(entries: List<WeekGoalEntity>)
+
+    @Query("DELETE FROM week_goals WHERE weekNumber = :weekNumber")
+    suspend fun deleteWeek(weekNumber: Int)
+}
