@@ -89,7 +89,7 @@ fun RihlamNav(
                     currentBackStack.removeLastOrNull()
                 }
             },
-            modifier = Modifier.padding(innerPadding).padding(top = RihlamSpacing.sm),
+            modifier = Modifier.padding(innerPadding).padding(top = RihlamSpacing.lg),
             entryProvider = entryProvider {
                 entry<TodayRoute> { TodayScreen(viewModel = todayViewModel) }
                 entry<WeekRoute> { WeekScreen(viewModel = weekViewModel) }

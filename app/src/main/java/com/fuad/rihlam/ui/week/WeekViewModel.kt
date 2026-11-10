@@ -106,6 +106,23 @@ class WeekViewModel(
         }
     }
 
+    fun onHitToggle(goalId: String) {
+        viewModelScope.launch {
+            val state = uiState.value
+            val goal = state.goals.find { it.goalId == goalId } ?: return@launch
+            if (!goal.hasCommitment || goal.skipped) return@launch
+            weekGoalDao.upsert(
+                WeekGoalEntity(
+                    weekNumber = currentWeek,
+                    goalId = goalId,
+                    hit = !goal.hit,
+                    note = goal.note,
+                    skipped = goal.skipped,
+                ),
+            )
+        }
+    }
+
     companion object {
         private val DEFAULT_GOALS = listOf(
             GoalEntity("g1", "Read 10 pages", "Every day", "primary", 0),

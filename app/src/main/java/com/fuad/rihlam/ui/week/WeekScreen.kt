@@ -1,7 +1,9 @@
 package com.fuad.rihlam.ui.week
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -24,7 +27,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -47,8 +54,6 @@ fun WeekScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
-        Spacer(Modifier.height(RihlamSpacing.lg))
-
         Text(
             text = "WEEK ${state.weekNumber} OF ${state.totalWeeks}",
             style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
@@ -67,7 +72,10 @@ fun WeekScreen(
 
         when {
             state.isLoading -> Unit
-            state.isCommitted -> CommittedSummary(state)
+            state.isCommitted -> CheckMode(
+                state = state,
+                onHitToggle = viewModel::onHitToggle,
+            )
             else -> SetupMode(
                 state = state,
                 onSkipToggle = viewModel::onSkipToggle,
@@ -237,9 +245,14 @@ private fun CommitButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun CommittedSummary(state: WeekUiState) {
+private fun CheckMode(
+    state: WeekUiState,
+    onHitToggle: (String) -> Unit,
+) {
     val active = state.goals.filter { it.hasCommitment && !it.skipped }
     val skipped = state.goals.filter { it.hasCommitment && it.skipped }
+    val hits = active.count { it.hit }
+    val total = active.size
 
     Column {
         Surface(
@@ -248,37 +261,89 @@ private fun CommittedSummary(state: WeekUiState) {
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
-            Column(Modifier.padding(RihlamSpacing.md)) {
-                Text(
-                    text = "COMMITTED",
-                    style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(RihlamSpacing.xs))
+            Row(
+                modifier = Modifier.padding(RihlamSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.md),
+            ) {
+                WeekProgressRing(hits = hits, active = total)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = when {
+                            total == 0 -> "Rest week"
+                            hits == 0 -> "Nothing hit yet"
+                            hits == total -> "All commitments hit"
+                            else -> "$hits of $total hit"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = when {
+                            total == 0 -> "You committed nothing. That's allowed."
+                            hits == 0 -> "Mark each as you prove it."
+                            hits == total -> "This week is proven. Rest is earned."
+                            else -> "A minimum week still counts."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
 
-                active.forEach { goal ->
+        if (active.isNotEmpty()) {
+            Spacer(Modifier.height(RihlamSpacing.md))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = Shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                Column(Modifier.padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.xs)) {
+                    active.forEachIndexed { index, goal ->
+                        GoalCheckRow(
+                            goal = goal,
+                            onHitToggle = { onHitToggle(goal.goalId) },
+                        )
+                        if (index < active.lastIndex) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(MaterialTheme.colorScheme.outline),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (skipped.isNotEmpty()) {
+            Spacer(Modifier.height(RihlamSpacing.lg))
+
+            Text(
+                text = "SKIPPED THIS WEEK",
+                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(RihlamSpacing.xs))
+
+            skipped.forEach { goal ->
+                Column(Modifier.padding(vertical = 4.dp)) {
                     Text(
                         text = "· ${goal.name}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(vertical = 2.dp),
-                    )
-                }
-
-                if (skipped.isNotEmpty()) {
-                    Spacer(Modifier.height(RihlamSpacing.sm))
-                    Text(
-                        text = "SKIPPED",
-                        style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.11.em),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(RihlamSpacing.xxs))
-                    skipped.forEach { goal ->
+                    if (goal.description.isNotBlank()) {
                         Text(
-                            text = "· ${goal.name}",
+                            text = goal.description,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 2.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(start = RihlamSpacing.md),
                         )
                     }
                 }
@@ -288,9 +353,133 @@ private fun CommittedSummary(state: WeekUiState) {
         Spacer(Modifier.height(RihlamSpacing.md))
 
         Text(
-            text = "Hit toggles coming in the next step.",
+            text = "Not perfect weeks — no zero weeks.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun GoalCheckRow(
+    goal: WeekGoalUi,
+    onHitToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onHitToggle)
+            .padding(vertical = RihlamSpacing.sm),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.sm),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(
+                    if (goal.hit) MaterialTheme.colorScheme.primary
+                    else androidx.compose.ui.graphics.Color.Transparent,
+                )
+                .border(
+                    width = 1.5.dp,
+                    color = if (goal.hit) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    shape = RoundedCornerShape(7.dp),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (goal.hit) {
+                Text(
+                    text = "✓",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.surface,
+                )
+            }
+        }
+
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = goal.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            if (goal.description.isNotBlank()) {
+                Spacer(Modifier.height(RihlamSpacing.xxs))
+                Text(
+                    text = goal.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (goal.note.isNotBlank()) {
+                Spacer(Modifier.height(RihlamSpacing.xs))
+                Text(
+                    text = goal.note,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = RihlamSpacing.sm, vertical = RihlamSpacing.xs),
+                )
+            }
+            Spacer(Modifier.height(RihlamSpacing.xxs))
+            Text(
+                text = if (goal.hit) "DONE THIS WEEK" else "NOT YET PROVEN",
+                style = Mono.copy(fontSize = 10.sp, letterSpacing = 0.05.em),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeekProgressRing(
+    hits: Int,
+    active: Int,
+    modifier: Modifier = Modifier,
+) {
+    val progress = if (active == 0) 0f else hits.toFloat() / active
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val fillColor = MaterialTheme.colorScheme.primary
+    val labelColor = MaterialTheme.colorScheme.onBackground
+
+    Box(
+        modifier = modifier.size(56.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 4.dp.toPx()
+            val radius = (size.minDimension - stroke) / 2
+            val center = Offset(size.width / 2, size.height / 2)
+
+            drawCircle(
+                color = trackColor,
+                radius = radius,
+                center = center,
+                style = Stroke(width = stroke),
+            )
+
+            if (progress > 0f) {
+                drawArc(
+                    color = fillColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress,
+                    useCenter = false,
+                    topLeft = Offset(center.x - radius, center.y - radius),
+                    size = Size(radius * 2, radius * 2),
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+            }
+        }
+        Text(
+            text = "$hits/$active",
+            style = Mono.copy(fontSize = 11.sp),
+            color = labelColor,
         )
     }
 }
