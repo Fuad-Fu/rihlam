@@ -33,12 +33,14 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
+import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.theme.Shapes
 
 @Composable
@@ -140,36 +142,39 @@ private fun GoalCommitCard(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = goal.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        text = goal.name.uppercase(),
+                        style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (goal.description.isNotBlank()) {
-                        Spacer(Modifier.height(RihlamSpacing.xxs))
-                        Text(
-                            text = goal.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
-                Spacer(Modifier.height(0.dp))
                 SkipButton(
                     isSkipped = goal.skipped,
                     onClick = onSkipToggle,
                 )
             }
 
-            Spacer(Modifier.height(RihlamSpacing.sm))
 
-            NoteField(
-                value = goal.note,
-                onValueChange = onNoteChange,
-            )
+
+
+            if(!goal.skipped){
+                Spacer(Modifier.height(RihlamSpacing.sm))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outline),
+                )
+
+
+                Spacer(Modifier.height(RihlamSpacing.xs))
+                NoteField(
+                    value = goal.note,
+                    onValueChange = onNoteChange,
+                )
+            }
         }
     }
 }
-
 @Composable
 private fun SkipButton(
     isSkipped: Boolean,
@@ -213,7 +218,7 @@ private fun NoteField(
             Box {
                 if (value.isEmpty()) {
                     Text(
-                        text = "Optional note for this week",
+                        text = "What's your target this week?",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     )
@@ -369,7 +374,7 @@ private fun GoalCheckRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onHitToggle)
-            .padding(vertical = RihlamSpacing.sm),
+            .padding(vertical = RihlamSpacing.md),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.sm),
     ) {
@@ -398,45 +403,36 @@ private fun GoalCheckRow(
             }
         }
 
-        Column(Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(RihlamSpacing.xs),
+        ) {
             Text(
-                text = goal.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            if (goal.description.isNotBlank()) {
-                Spacer(Modifier.height(RihlamSpacing.xxs))
-                Text(
-                    text = goal.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (goal.note.isNotBlank()) {
-                Spacer(Modifier.height(RihlamSpacing.xs))
-                Text(
-                    text = goal.note,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = RihlamSpacing.sm, vertical = RihlamSpacing.xs),
-                )
-            }
-            Spacer(Modifier.height(RihlamSpacing.xxs))
-            Text(
-                text = if (goal.hit) "DONE THIS WEEK" else "NOT YET PROVEN",
-                style = Mono.copy(fontSize = 10.sp, letterSpacing = 0.05.em),
+                text = goal.name.uppercase(),
+                style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.11.em),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (goal.description.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                ) {
+                    Text(
+                        text = goal.description,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onBackground,
+                        ),
+                        modifier = Modifier.padding(
+                            horizontal = RihlamSpacing.sm,
+                            vertical = RihlamSpacing.xs,
+                        ),
+                    )
+                }
+            }
         }
     }
 }
-
 @Composable
 private fun WeekProgressRing(
     hits: Int,
@@ -481,5 +477,30 @@ private fun WeekProgressRing(
             style = Mono.copy(fontSize = 11.sp),
             color = labelColor,
         )
+    }
+}
+@Composable
+private fun GoalCheckRowHitPreview() {
+    RihlamTheme {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Column(Modifier.padding(horizontal = RihlamSpacing.md)) {
+                GoalCheckRow(
+                    goal = WeekGoalUi(
+                        goalId = "g1",
+                        name = "Pray on time",
+                        description = "Five times",
+                        tier = "primary",
+                        hit = true,
+                        note = "All 5 prayers on time, 6 of 7 days",
+                        hasCommitment = true,
+                    ),
+                    onHitToggle = {},
+                )
+            }
+        }
     }
 }

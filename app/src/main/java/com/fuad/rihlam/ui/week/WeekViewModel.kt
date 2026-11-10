@@ -117,7 +117,7 @@ class WeekViewModel(
                     goalId = goalId,
                     hit = !goal.hit,
                     note = goal.note,
-                    skipped = goal.skipped,
+                    skipped = false,
                 ),
             )
         }
