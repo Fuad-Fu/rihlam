@@ -70,7 +70,8 @@ fun WeekScreen(
 
         Text(
             text = when {
-                state.isForced -> "Finish this week"
+                state.isForced && !state.isEditing -> "Finish this week"
+                state.isEditing -> "Edit this week"
                 state.isCommitted -> "This week's proof"
                 else -> "Commit this week"
             },
@@ -82,19 +83,29 @@ fun WeekScreen(
 
         when {
             state.isLoading -> Unit
+            state.isEditing -> SetupMode(
+                state = state,
+                onSkipToggle = viewModel::onSkipToggle,
+                onNoteChange = viewModel::onNoteChange,
+                onCommit = viewModel::onCommitWeek,
+                onCancel = viewModel::onCancelEdit,
+            )
             state.isForced -> ForcedMode(
                 state = state,
                 onOutcomeCycle = viewModel::onOutcomeCycle,
+                onEnterEditMode = viewModel::onEnterEditMode,
             )
             state.isCommitted -> CheckMode(
                 state = state,
                 onOutcomeCycle = viewModel::onOutcomeCycle,
+                onEditClick = viewModel::onEnterEditMode,
             )
             else -> SetupMode(
                 state = state,
                 onSkipToggle = viewModel::onSkipToggle,
                 onNoteChange = viewModel::onNoteChange,
                 onCommit = viewModel::onCommitWeek,
+                onCancel = {},
             )
         }
 
@@ -106,6 +117,7 @@ fun WeekScreen(
 private fun ForcedMode(
     state: WeekUiState,
     onOutcomeCycle: (String) -> Unit,
+    onEnterEditMode: () -> Unit,
 ) {
     Column {
         Surface(
@@ -144,6 +156,7 @@ private fun ForcedMode(
         CheckMode(
             state = state,
             onOutcomeCycle = onOutcomeCycle,
+            onEditClick = onEnterEditMode,
         )
     }
 }
@@ -154,6 +167,7 @@ private fun SetupMode(
     onSkipToggle: (String) -> Unit,
     onNoteChange: (String, String) -> Unit,
     onCommit: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     Column {
         state.goals.forEach { goal ->
@@ -167,12 +181,23 @@ private fun SetupMode(
 
         Spacer(Modifier.height(RihlamSpacing.sm))
 
-        CommitButton(onClick = onCommit)
+        CommitButton(
+            text = if (state.isEditing) "Save changes" else "Commit this week",
+            onClick = onCommit,
+        )
+
+        if (state.isEditing) {
+            Spacer(Modifier.height(RihlamSpacing.xs))
+            CancelButton(onClick = onCancel)
+        }
 
         Spacer(Modifier.height(RihlamSpacing.md))
 
         Text(
-            text = "Skip what doesn't fit this week. Skips are honorable, not failures.",
+            text = if (state.isEditing)
+                "Adjust what doesn't fit."
+            else
+                "Skip what doesn't fit this week. Skips are honorable, not failures.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -285,7 +310,7 @@ private fun NoteField(
 }
 
 @Composable
-private fun CommitButton(onClick: () -> Unit) {
+private fun CommitButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -296,7 +321,7 @@ private fun CommitButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Commit this week",
+            text = text,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.surface,
             fontWeight = FontWeight.SemiBold,
@@ -305,9 +330,28 @@ private fun CommitButton(onClick: () -> Unit) {
 }
 
 @Composable
+private fun CancelButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "Cancel",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun CheckMode(
     state: WeekUiState,
     onOutcomeCycle: (String) -> Unit,
+    onEditClick: () -> Unit,
 ) {
     val skipped = state.goals.filter { it.hasCommitment && it.skipped }
 
@@ -404,6 +448,22 @@ private fun CheckMode(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        Spacer(Modifier.height(RihlamSpacing.md))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onEditClick)
+                .padding(vertical = RihlamSpacing.xs),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "Edit commitments",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 
@@ -546,86 +606,5 @@ private fun WeekProgressRing(
             style = Mono.copy(fontSize = 11.sp),
             color = labelColor,
         )
-    }
-}
-
-@Preview(name = "Check row · unmarked", showBackground = true, widthDp = 380)
-@Composable
-private fun GoalCheckRowUnmarkedPreview() {
-    RihlamTheme {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        ) {
-            Column(Modifier.padding(horizontal = RihlamSpacing.md)) {
-                GoalCheckRow(
-                    goal = WeekGoalUi(
-                        goalId = "g1",
-                        name = "Pray on time",
-                        description = "Five times",
-                        tier = "primary",
-                        outcome = null,
-                        note = "All 5 prayers on time, 6 of 7 days",
-                        hasCommitment = true,
-                    ),
-                    onOutcomeCycle = {},
-                )
-            }
-        }
-    }
-}
-
-@Preview(name = "Check row · hit", showBackground = true, widthDp = 380)
-@Composable
-private fun GoalCheckRowHitPreview() {
-    RihlamTheme {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        ) {
-            Column(Modifier.padding(horizontal = RihlamSpacing.md)) {
-                GoalCheckRow(
-                    goal = WeekGoalUi(
-                        goalId = "g1",
-                        name = "Pray on time",
-                        description = "Five times",
-                        tier = "primary",
-                        outcome = WeeklyOutcome.Hit,
-                        note = "All 5 prayers on time, 6 of 7 days",
-                        hasCommitment = true,
-                    ),
-                    onOutcomeCycle = {},
-                )
-            }
-        }
-    }
-}
-
-@Preview(name = "Check row · missed", showBackground = true, widthDp = 380)
-@Composable
-private fun GoalCheckRowMissedPreview() {
-    RihlamTheme {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        ) {
-            Column(Modifier.padding(horizontal = RihlamSpacing.md)) {
-                GoalCheckRow(
-                    goal = WeekGoalUi(
-                        goalId = "g1",
-                        name = "Pray on time",
-                        description = "Five times",
-                        tier = "primary",
-                        outcome = WeeklyOutcome.Missed,
-                        note = "All 5 prayers on time, 6 of 7 days",
-                        hasCommitment = true,
-                    ),
-                    onOutcomeCycle = {},
-                )
-            }
-        }
     }
 }

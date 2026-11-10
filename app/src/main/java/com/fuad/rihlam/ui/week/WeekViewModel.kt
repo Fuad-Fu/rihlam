@@ -34,6 +34,7 @@ class WeekViewModel(
     val currentWeek: Int = planConfig.weekNumber(today)
 
     private val draftFlow = MutableStateFlow<Map<String, WeekGoalDraft>>(emptyMap())
+    private val isEditingFlow = MutableStateFlow(false)
 
     init {
         viewModelScope.launch {
@@ -54,7 +55,8 @@ class WeekViewModel(
                 goalDao.observeAll(),
                 weekGoalDao.observeWeek(displayWeek),
                 draftFlow,
-            ) { goals, weekGoals, drafts ->
+                isEditingFlow,
+            ) { goals, weekGoals, drafts, editing ->
                 val weekByGoal = weekGoals.associateBy { it.goalId }
                 WeekUiState(
                     displayedWeekNumber = displayWeek,
@@ -62,6 +64,7 @@ class WeekViewModel(
                     totalWeeks = planConfig.totalWeeks,
                     isForced = isForced,
                     forcedUnmarkedCount = unmarkedCount,
+                    isEditing = editing,
                     goals = goals.map { g ->
                         val entry = weekByGoal[g.id]
                         val draft = drafts[g.id] ?: WeekGoalDraft()
@@ -73,8 +76,8 @@ class WeekViewModel(
                             outcome = entry?.outcome?.let { name ->
                                 runCatching { WeeklyOutcome.valueOf(name) }.getOrNull()
                             },
-                            note = entry?.note ?: draft.note,
-                            skipped = entry?.skipped ?: draft.skipped,
+                            note = if (editing || entry == null) draft.note else entry.note,
+                            skipped = if (editing || entry == null) draft.skipped else entry.skipped,
                             hasCommitment = entry != null,
                         )
                     },
@@ -127,6 +130,20 @@ class WeekViewModel(
         }
     }
 
+    fun onEnterEditMode() {
+        val state = uiState.value
+        if (!state.isCommitted) return
+        draftFlow.value = state.goals.associate { g ->
+            g.goalId to WeekGoalDraft(skipped = g.skipped, note = g.note)
+        }
+        isEditingFlow.value = true
+    }
+
+    fun onCancelEdit() {
+        draftFlow.value = emptyMap()
+        isEditingFlow.value = false
+    }
+
     fun onCommitWeek() {
         viewModelScope.launch {
             val state = uiState.value
@@ -134,15 +151,16 @@ class WeekViewModel(
             val entries = state.goals.map { g ->
                 val draft = drafts[g.goalId] ?: WeekGoalDraft()
                 WeekGoalEntity(
-                    weekNumber = currentWeek,
+                    weekNumber = state.displayedWeekNumber,
                     goalId = g.goalId,
-                    outcome = null,
+                    outcome = g.outcome?.name,
                     note = draft.note,
                     skipped = draft.skipped,
                 )
             }
             weekGoalDao.upsertAll(entries)
             draftFlow.value = emptyMap()
+            isEditingFlow.value = false
         }
     }
 
