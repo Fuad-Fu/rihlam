@@ -58,7 +58,9 @@ class WeekViewModel(
                     name = g.name,
                     description = g.description,
                     tier = g.tier,
-                    hit = entry?.hit ?: false,
+                    outcome = entry?.outcome?.let { name ->
+                        runCatching { WeeklyOutcome.valueOf(name) }.getOrNull()
+                    },
                     note = entry?.note ?: draft.note,
                     skipped = entry?.skipped ?: draft.skipped,
                     hasCommitment = entry != null,
@@ -87,6 +89,30 @@ class WeekViewModel(
         }
     }
 
+    fun onOutcomeCycle(goalId: String) {
+        viewModelScope.launch {
+            val state = uiState.value
+            val goal = state.goals.find { it.goalId == goalId } ?: return@launch
+            if (!goal.hasCommitment || goal.skipped) return@launch
+
+            val next = when (goal.outcome) {
+                null -> WeeklyOutcome.Hit
+                WeeklyOutcome.Hit -> WeeklyOutcome.Missed
+                WeeklyOutcome.Missed -> null
+            }
+
+            weekGoalDao.upsert(
+                WeekGoalEntity(
+                    weekNumber = currentWeek,
+                    goalId = goalId,
+                    outcome = next?.name,
+                    note = goal.note,
+                    skipped = goal.skipped,
+                ),
+            )
+        }
+    }
+
     fun onCommitWeek() {
         viewModelScope.launch {
             val state = uiState.value
@@ -96,30 +122,13 @@ class WeekViewModel(
                 WeekGoalEntity(
                     weekNumber = currentWeek,
                     goalId = g.goalId,
-                    hit = false,
+                    outcome = null,
                     note = draft.note,
                     skipped = draft.skipped,
                 )
             }
             weekGoalDao.upsertAll(entries)
             draftFlow.value = emptyMap()
-        }
-    }
-
-    fun onHitToggle(goalId: String) {
-        viewModelScope.launch {
-            val state = uiState.value
-            val goal = state.goals.find { it.goalId == goalId } ?: return@launch
-            if (!goal.hasCommitment || goal.skipped) return@launch
-            weekGoalDao.upsert(
-                WeekGoalEntity(
-                    weekNumber = currentWeek,
-                    goalId = goalId,
-                    hit = !goal.hit,
-                    note = goal.note,
-                    skipped = false,
-                ),
-            )
         }
     }
 

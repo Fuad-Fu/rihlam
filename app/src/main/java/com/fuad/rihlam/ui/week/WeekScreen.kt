@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -76,7 +77,7 @@ fun WeekScreen(
             state.isLoading -> Unit
             state.isCommitted -> CheckMode(
                 state = state,
-                onHitToggle = viewModel::onHitToggle,
+                onOutcomeCycle = viewModel::onOutcomeCycle,
             )
             else -> SetupMode(
                 state = state,
@@ -153,10 +154,7 @@ private fun GoalCommitCard(
                 )
             }
 
-
-
-
-            if(!goal.skipped){
+            if (!goal.skipped) {
                 Spacer(Modifier.height(RihlamSpacing.sm))
                 Box(
                     Modifier
@@ -164,7 +162,6 @@ private fun GoalCommitCard(
                         .height(1.dp)
                         .background(MaterialTheme.colorScheme.outline),
                 )
-
 
                 Spacer(Modifier.height(RihlamSpacing.xs))
                 NoteField(
@@ -175,6 +172,7 @@ private fun GoalCommitCard(
         }
     }
 }
+
 @Composable
 private fun SkipButton(
     isSkipped: Boolean,
@@ -252,12 +250,9 @@ private fun CommitButton(onClick: () -> Unit) {
 @Composable
 private fun CheckMode(
     state: WeekUiState,
-    onHitToggle: (String) -> Unit,
+    onOutcomeCycle: (String) -> Unit,
 ) {
-    val active = state.goals.filter { it.hasCommitment && !it.skipped }
     val skipped = state.goals.filter { it.hasCommitment && it.skipped }
-    val hits = active.count { it.hit }
-    val total = active.size
 
     Column {
         Surface(
@@ -271,26 +266,16 @@ private fun CheckMode(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.md),
             ) {
-                WeekProgressRing(hits = hits, active = total)
+                WeekProgressRing(hits = state.hitCount, active = state.activeCount)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = when {
-                            total == 0 -> "Rest week"
-                            hits == 0 -> "Nothing hit yet"
-                            hits == total -> "All commitments hit"
-                            else -> "$hits of $total hit"
-                        },
+                        text = summaryTitle(state),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = when {
-                            total == 0 -> "You committed nothing. That's allowed."
-                            hits == 0 -> "Mark each as you prove it."
-                            hits == total -> "This week is proven. Rest is earned."
-                            else -> "A minimum week still counts."
-                        },
+                        text = summarySubtitle(state),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -298,7 +283,7 @@ private fun CheckMode(
             }
         }
 
-        if (active.isNotEmpty()) {
+        if (state.activeCount > 0) {
             Spacer(Modifier.height(RihlamSpacing.md))
 
             Surface(
@@ -308,12 +293,12 @@ private fun CheckMode(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
                 Column(Modifier.padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.xs)) {
-                    active.forEachIndexed { index, goal ->
+                    state.activeGoals.forEachIndexed { index, goal ->
                         GoalCheckRow(
                             goal = goal,
-                            onHitToggle = { onHitToggle(goal.goalId) },
+                            onOutcomeCycle = { onOutcomeCycle(goal.goalId) },
                         )
-                        if (index < active.lastIndex) {
+                        if (index < state.activeGoals.lastIndex) {
                             Box(
                                 Modifier
                                     .fillMaxWidth()
@@ -365,15 +350,49 @@ private fun CheckMode(
     }
 }
 
+private fun summaryTitle(state: WeekUiState): String = when {
+    state.activeCount == 0 -> "Rest week"
+    state.hitCount == 0 && state.missedCount == 0 -> "Nothing marked yet"
+    state.unmarkedCount > 0 -> "${state.hitCount} of ${state.activeCount} hit · ${state.unmarkedCount} unmarked"
+    state.missedCount == 0 -> "All commitments hit"
+    state.hitCount == 0 -> "All missed"
+    else -> "${state.hitCount} of ${state.activeCount} hit · ${state.missedCount} missed"
+}
+
+private fun summarySubtitle(state: WeekUiState): String = when {
+    state.activeCount == 0 -> "You committed nothing. That's allowed."
+    state.hitCount == 0 && state.missedCount == 0 -> "Mark each as you prove it."
+    state.unmarkedCount > 0 -> "Mark each as you prove it."
+    state.missedCount == 0 -> "This week is proven. Rest is earned."
+    state.hitCount == 0 -> "A zero week. Tomorrow, a new week."
+    else -> "A partial week still counts."
+}
+
 @Composable
 private fun GoalCheckRow(
     goal: WeekGoalUi,
-    onHitToggle: () -> Unit,
+    onOutcomeCycle: () -> Unit,
 ) {
+    val checkBg = when (goal.outcome) {
+        WeeklyOutcome.Hit -> MaterialTheme.colorScheme.primary
+        WeeklyOutcome.Missed -> MaterialTheme.colorScheme.error
+        null -> Color.Transparent
+    }
+    val checkBorder = when (goal.outcome) {
+        WeeklyOutcome.Hit -> MaterialTheme.colorScheme.primary
+        WeeklyOutcome.Missed -> MaterialTheme.colorScheme.error
+        null -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+    }
+    val checkGlyph = when (goal.outcome) {
+        WeeklyOutcome.Hit -> "✓"
+        WeeklyOutcome.Missed -> "✕"
+        null -> ""
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onHitToggle)
+            .clickable(onClick = onOutcomeCycle)
             .padding(vertical = RihlamSpacing.md),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.sm),
@@ -382,21 +401,13 @@ private fun GoalCheckRow(
             modifier = Modifier
                 .size(24.dp)
                 .clip(RoundedCornerShape(7.dp))
-                .background(
-                    if (goal.hit) MaterialTheme.colorScheme.primary
-                    else androidx.compose.ui.graphics.Color.Transparent,
-                )
-                .border(
-                    width = 1.5.dp,
-                    color = if (goal.hit) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    shape = RoundedCornerShape(7.dp),
-                ),
+                .background(checkBg)
+                .border(1.5.dp, checkBorder, RoundedCornerShape(7.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            if (goal.hit) {
+            if (checkGlyph.isNotEmpty()) {
                 Text(
-                    text = "✓",
+                    text = checkGlyph,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.surface,
                 )
@@ -433,6 +444,7 @@ private fun GoalCheckRow(
         }
     }
 }
+
 @Composable
 private fun WeekProgressRing(
     hits: Int,
@@ -479,6 +491,35 @@ private fun WeekProgressRing(
         )
     }
 }
+
+@Preview(name = "Check row · unmarked", showBackground = true, widthDp = 380)
+@Composable
+private fun GoalCheckRowUnmarkedPreview() {
+    RihlamTheme {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Column(Modifier.padding(horizontal = RihlamSpacing.md)) {
+                GoalCheckRow(
+                    goal = WeekGoalUi(
+                        goalId = "g1",
+                        name = "Pray on time",
+                        description = "Five times",
+                        tier = "primary",
+                        outcome = null,
+                        note = "All 5 prayers on time, 6 of 7 days",
+                        hasCommitment = true,
+                    ),
+                    onOutcomeCycle = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Check row · hit", showBackground = true, widthDp = 380)
 @Composable
 private fun GoalCheckRowHitPreview() {
     RihlamTheme {
@@ -494,11 +535,38 @@ private fun GoalCheckRowHitPreview() {
                         name = "Pray on time",
                         description = "Five times",
                         tier = "primary",
-                        hit = true,
+                        outcome = WeeklyOutcome.Hit,
                         note = "All 5 prayers on time, 6 of 7 days",
                         hasCommitment = true,
                     ),
-                    onHitToggle = {},
+                    onOutcomeCycle = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Check row · missed", showBackground = true, widthDp = 380)
+@Composable
+private fun GoalCheckRowMissedPreview() {
+    RihlamTheme {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Column(Modifier.padding(horizontal = RihlamSpacing.md)) {
+                GoalCheckRow(
+                    goal = WeekGoalUi(
+                        goalId = "g1",
+                        name = "Pray on time",
+                        description = "Five times",
+                        tier = "primary",
+                        outcome = WeeklyOutcome.Missed,
+                        note = "All 5 prayers on time, 6 of 7 days",
+                        hasCommitment = true,
+                    ),
+                    onOutcomeCycle = {},
                 )
             }
         }

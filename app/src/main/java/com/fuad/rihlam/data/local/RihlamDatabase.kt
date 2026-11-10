@@ -14,7 +14,7 @@ import com.fuad.rihlam.data.local.dao.WeekGoalDao
 import com.fuad.rihlam.data.local.entity.WeekGoalEntity
 @Database(
     entities = [DayEntity::class, DayActionEntity::class, GoalEntity::class, WeekGoalEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @ColumnTypeConverters(Converters::class)

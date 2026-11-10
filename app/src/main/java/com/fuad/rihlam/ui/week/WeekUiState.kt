@@ -1,11 +1,13 @@
 package com.fuad.rihlam.ui.week
 
+enum class WeeklyOutcome { Hit, Missed }
+
 data class WeekGoalUi(
     val goalId: String,
     val name: String,
     val description: String,
     val tier: String,
-    val hit: Boolean = false,
+    val outcome: WeeklyOutcome? = null,
     val note: String = "",
     val skipped: Boolean = false,
     val hasCommitment: Boolean = false,
@@ -18,6 +20,11 @@ data class WeekUiState(
     val isCommitted: Boolean = false,
     val isLoading: Boolean = true,
 ) {
-    val hitCount: Int get() = goals.count { it.hasCommitment && !it.skipped && it.hit }
-    val activeCount: Int get() = goals.count { it.hasCommitment && !it.skipped }
+    val activeGoals: List<WeekGoalUi>
+        get() = goals.filter { it.hasCommitment && !it.skipped }
+
+    val hitCount: Int get() = activeGoals.count { it.outcome == WeeklyOutcome.Hit }
+    val missedCount: Int get() = activeGoals.count { it.outcome == WeeklyOutcome.Missed }
+    val unmarkedCount: Int get() = activeGoals.count { it.outcome == null }
+    val activeCount: Int get() = activeGoals.size
 }

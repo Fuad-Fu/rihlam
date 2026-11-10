@@ -20,7 +20,7 @@ import androidx.room3.Index
 data class WeekGoalEntity(
     val weekNumber: Int,
     val goalId: String,
-    val hit: Boolean = false,
-    val note: String = "",
+    val outcome: String? = null,
     val skipped: Boolean = false,
+    val note: String = "",
 )
