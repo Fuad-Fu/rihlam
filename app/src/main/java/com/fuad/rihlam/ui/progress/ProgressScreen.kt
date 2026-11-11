@@ -2,17 +2,22 @@ package com.fuad.rihlam.ui.progress
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,7 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -86,12 +91,30 @@ fun ProgressScreen(
         Spacer(Modifier.height(RihlamSpacing.xxl))
 
         Text(
-            text = "Heatmap coming next.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
+            text = "THE JOURNEY",
+            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        Spacer(Modifier.height(RihlamSpacing.sm))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = Shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Column(Modifier.padding(RihlamSpacing.md)) {
+                Heatmap(
+                    cells = state.cells,
+                    totalWeeks = state.totalWeeks,
+                )
+
+                Spacer(Modifier.height(RihlamSpacing.sm))
+
+                HeatmapLegend()
+            }
+        }
 
         Spacer(Modifier.height(RihlamSpacing.xxl))
     }
@@ -150,7 +173,7 @@ private fun StatsCard(state: ProgressUiState) {
 private fun StatCell(
     label: String,
     value: Int,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -167,6 +190,119 @@ private fun StatCell(
             text = label.uppercase(),
             style = Mono.copy(fontSize = 9.sp, letterSpacing = 0.06.em),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Heatmap(cells: List<DayCell>, totalWeeks: Int) {
+    val primary = MaterialTheme.colorScheme.primary
+    val cellShape = RoundedCornerShape(3.dp)
+
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        // Week number labels above columns
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            for (col in 0 until totalWeeks) {
+                val showLabel = totalWeeks <= 16 || (col + 1) % 2 == 1
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (showLabel) {
+                        Text(
+                            text = "${col + 1}",
+                            style = Mono.copy(fontSize = 8.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        )
+                    }
+                }
+            }
+        }
+
+        // 7 rows of cells
+        for (row in 0 until 7) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                for (col in 0 until totalWeeks) {
+                    val index = col * 7 + row
+                    val cell = cells.getOrNull(index)
+                    if (cell != null) {
+                        HeatCell(
+                            cell = cell,
+                            primary = primary,
+                            cellShape = cellShape,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeatCell(
+    cell: DayCell,
+    primary: Color,
+    cellShape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+) {
+    val bg = when {
+        cell.isFuture -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        cell.isRest -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
+        cell.pct == null -> MaterialTheme.colorScheme.surfaceVariant
+        cell.pct == 0 && cell.finalized -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
+        cell.pct >= 90 -> primary
+        cell.pct >= 60 -> primary.copy(alpha = 0.75f)
+        cell.pct >= 30 -> primary.copy(alpha = 0.5f)
+        else -> primary.copy(alpha = 0.25f)
+    }
+
+    val borderMod = when {
+        cell.isToday -> Modifier.border(1.5.dp, MaterialTheme.colorScheme.onBackground, cellShape)
+        !cell.isFuture && !cell.isRest && cell.pct == 0 && cell.finalized ->
+            Modifier.border(1.dp, MaterialTheme.colorScheme.error, cellShape)
+        else -> Modifier
+    }
+
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(cellShape)
+            .background(bg)
+            .then(borderMod),
+    )
+}
+
+@Composable
+private fun HeatmapLegend() {
+    val primary = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Less",
+            style = Mono.copy(fontSize = 9.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+        )
+        Spacer(Modifier.width(6.dp))
+        listOf(0.25f, 0.5f, 0.75f, 1f).forEach { alpha ->
+            Box(
+                Modifier
+                    .size(9.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(primary.copy(alpha = alpha)),
+            )
+            Spacer(Modifier.width(3.dp))
+        }
+        Spacer(Modifier.width(3.dp))
+        Text(
+            text = "More",
+            style = Mono.copy(fontSize = 9.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
         )
     }
 }
