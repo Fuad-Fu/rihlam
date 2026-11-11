@@ -24,5 +24,8 @@ data class GoalUiState(
     val totalDays: Int = 0,
     val totalWeeks: Int = 0,
     val draft: GoalDraft? = null,
+    val isPlanEditorOpen: Boolean = false,
+    val planDraftStart: LocalDate? = null,
+    val planDraftEnd: LocalDate? = null,
     val isLoading: Boolean = true,
 )

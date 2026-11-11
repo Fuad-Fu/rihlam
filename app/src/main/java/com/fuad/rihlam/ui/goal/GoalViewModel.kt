@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fuad.rihlam.data.local.dao.GoalDao
 import com.fuad.rihlam.data.local.entity.GoalEntity
+import com.fuad.rihlam.data.preferences.PlanPreferences
 import com.fuad.rihlam.domain.PlanConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,18 +13,28 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+
+private data class PlanEditorState(
+    val isOpen: Boolean = false,
+    val start: LocalDate? = null,
+    val end: LocalDate? = null,
+)
 
 class GoalViewModel(
     private val goalDao: GoalDao,
+    private val planPreferences: PlanPreferences,
     private val planConfig: PlanConfig,
 ) : ViewModel() {
 
     private val draftFlow = MutableStateFlow<GoalDraft?>(null)
+    private val planEditorFlow = MutableStateFlow(PlanEditorState())
 
     val uiState: StateFlow<GoalUiState> = combine(
         goalDao.observeAll(),
         draftFlow,
-    ) { goals, draft ->
+        planEditorFlow,
+    ) { goals, draft, planEditor ->
         GoalUiState(
             goals = goals.map { g ->
                 GoalUi(
@@ -39,6 +50,9 @@ class GoalViewModel(
             totalDays = planConfig.totalDays,
             totalWeeks = planConfig.totalWeeks,
             draft = draft,
+            isPlanEditorOpen = planEditor.isOpen,
+            planDraftStart = planEditor.start,
+            planDraftEnd = planEditor.end,
             isLoading = false,
         )
     }.stateIn(
@@ -108,6 +122,39 @@ class GoalViewModel(
         viewModelScope.launch {
             goalDao.delete(id)
             draftFlow.value = null
+        }
+    }
+
+    fun onOpenPlanEditor() {
+        planEditorFlow.value = PlanEditorState(
+            isOpen = true,
+            start = planConfig.startDate,
+            end = planConfig.endDate,
+        )
+    }
+
+    fun onPlanStartChange(date: LocalDate) {
+        planEditorFlow.update { it.copy(start = date) }
+    }
+
+    fun onPlanEndChange(date: LocalDate) {
+        planEditorFlow.update { it.copy(end = date) }
+    }
+
+    fun onDismissPlanEditor() {
+        planEditorFlow.value = PlanEditorState()
+    }
+
+    fun onSavePlan(onSuccess: () -> Unit) {
+        val state = planEditorFlow.value
+        val start = state.start ?: return
+        val end = state.end ?: return
+        if (end < start) return
+
+        viewModelScope.launch {
+            planPreferences.savePlan(start, end)
+            planEditorFlow.value = PlanEditorState()
+            onSuccess()
         }
     }
 }

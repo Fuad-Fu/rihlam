@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.androidx.datastore.preferences)
     testImplementation(libs.junit)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)

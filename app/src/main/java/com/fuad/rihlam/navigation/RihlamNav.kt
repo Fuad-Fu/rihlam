@@ -47,8 +47,9 @@ fun RihlamNav(
     weekViewModel: WeekViewModel,
     goalViewModel: GoalViewModel,
     progressViewModel: ProgressViewModel,
+    onPlanChanged: () -> Unit,
     modifier: Modifier = Modifier,
-) {
+){
     var selectedTabName by rememberSaveable { mutableStateOf(Tab.Today.name) }
     val selectedTab = Tab.entries.first { it.name == selectedTabName }
 
@@ -106,7 +107,12 @@ fun RihlamNav(
                     viewModel = weekViewModel,
                     onNavigateToGoal = { selectedTabName = Tab.Goal.name },
                 ) }
-                entry<GoalRoute> { GoalScreen(viewModel = goalViewModel) }
+                entry<GoalRoute> {
+                    GoalScreen(
+                        viewModel = goalViewModel,
+                        onPlanChanged = onPlanChanged,
+                    )
+                }
                 entry<ProgressRoute> { ProgressScreen(viewModel = progressViewModel) }
             }
         )

@@ -35,6 +35,7 @@ import com.fuad.rihlam.ui.theme.Shapes
 @Composable
 fun GoalScreen(
     viewModel: GoalViewModel,
+    onPlanChanged: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,7 +68,7 @@ fun GoalScreen(
             return@Column
         }
 
-        PlanCard(state)
+        PlanCard(state = state, onClick = viewModel::onOpenPlanEditor)
 
         Spacer(Modifier.height(RihlamSpacing.lg))
 
@@ -121,22 +122,45 @@ fun GoalScreen(
             onDismiss = viewModel::onDismissDraft,
         )
     }
+
+    if (state.isPlanEditorOpen) {
+        PlanEditorSheet(
+            startDate = state.planDraftStart,
+            endDate = state.planDraftEnd,
+            onStartChange = viewModel::onPlanStartChange,
+            onEndChange = viewModel::onPlanEndChange,
+            onSave = {
+                viewModel.onSavePlan(onSuccess = onPlanChanged)
+            },
+            onDismiss = viewModel::onDismissPlanEditor,
+        )
+    }
 }
 
 @Composable
-private fun PlanCard(state: GoalUiState) {
+private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         shape = Shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(Modifier.padding(RihlamSpacing.md)) {
-            Text(
-                text = "DURATION",
-                style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "DURATION",
+                    style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "Edit",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Spacer(Modifier.height(RihlamSpacing.xs))
 
             Text(
