@@ -28,7 +28,9 @@ class TodayViewModel(
         expandedFlow,
     ) { day, actions, expanded ->
         TodayUiState(
-            actions = actions.map { it.toUi() },
+            actions = actions
+                .map { it.toUi() }
+                .sortedBy { parseActionTime(it.time)?.toSecondOfDay() ?: Int.MAX_VALUE },
             isRestDay = day?.isRestDay ?: false,
             reflection = day?.reflection ?: "",
             actionsExpanded = expanded,

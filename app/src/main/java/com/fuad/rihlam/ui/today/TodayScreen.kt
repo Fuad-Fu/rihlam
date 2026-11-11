@@ -30,6 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 @Composable
 fun TodayScreen(
@@ -37,6 +40,13 @@ fun TodayScreen(
     viewModel: TodayViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val now = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).time
+    val visibleActions = if (uiState.actionsExpanded) {
+        uiState.actions
+    } else {
+        listOfNotNull(focusAction(uiState.actions, now))
+    }
 
     val allActionsSettled = uiState.actions.isNotEmpty() && uiState.actions.all { it.state != null }
     val showReflection = uiState.isRestDay || allActionsSettled
@@ -98,7 +108,7 @@ fun TodayScreen(
                     Spacer(Modifier.height(RihlamSpacing.sm))
 
                     ActionsBlock(
-                        actions = if (uiState.actionsExpanded) uiState.actions else uiState.actions.take(1),
+                        actions = visibleActions,
                         onStateChange = viewModel::onActionStateChange,
                         onDelete = viewModel::onActionDelete,
                     )
@@ -136,4 +146,17 @@ fun TodayScreen(
             onDismiss = { reflectionDialogVisible = false }
         )
     }
+}
+
+
+private fun focusAction(actions: List<ActionUi>, now: LocalTime): ActionUi? {
+    if (actions.isEmpty()) return null
+    // 1. Next upcoming unmarked (time >= now)
+    actions.firstOrNull {
+        it.state == null && (parseActionTime(it.time)?.let { t -> t >= now } == true)
+    }?.let { return it }
+    // 2. Fallback: earliest unmarked (missed earlier today, or untimed)
+    actions.firstOrNull { it.state == null }?.let { return it }
+    // 3. Fallback: first action (all done)
+    return actions.first()
 }
