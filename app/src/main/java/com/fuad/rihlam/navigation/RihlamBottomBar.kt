@@ -1,5 +1,6 @@
 package com.fuad.rihlam.navigation
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -45,7 +46,7 @@ fun RihlamBottomBar(
     containerColor: Color = MaterialTheme.colorScheme.background,
     selectedColor: Color = MaterialTheme.colorScheme.primary,
     unselectedColor: Color = MaterialTheme.colorScheme.onBackground,
-    dividerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    dividerColor: Color = MaterialTheme.colorScheme.outline,
 ) {
     Column(modifier = modifier.background(containerColor)) {
         HorizontalDivider(thickness = 1.dp, color = dividerColor)
@@ -109,15 +110,22 @@ private fun RowScope.BottomBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // Small indicator that grows above the selected tab
-
         Spacer(Modifier.height(RihlamSpacing.xxs))
-        Icon(
-            painter = painterResource(tab.iconRes),
-            contentDescription = null, // the label below describes it
-            tint = color,
-            modifier = Modifier.size(24.dp),
-        )
+
+        // Outline when idle, filled when selected, with a soft crossfade
+        Crossfade(
+            targetState = selected,
+            animationSpec = tween(180),
+            label = "tabIcon",
+        ) { isSelected ->
+            Icon(
+                imageVector = if (isSelected) tab.selectedIcon else tab.icon,
+                contentDescription = null, // the label below describes it
+                tint = color,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+
         Spacer(Modifier.height(3.dp))
         Text(
             text = tab.label,

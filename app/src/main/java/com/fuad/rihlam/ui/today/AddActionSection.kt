@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -62,11 +63,12 @@ fun AddActionSection(
                 .clip(RoundedCornerShape(10.dp))
                 .clickable { expanded = true }
                 .padding(horizontal = RihlamSpacing.xxs, vertical = RihlamSpacing.sm),
+            contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "+  Add action",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
+                color = MaterialTheme.colorScheme.primary
             )
         }
     } else {

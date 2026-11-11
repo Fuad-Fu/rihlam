@@ -12,10 +12,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.adamglin.PhosphorIcons
+import com.adamglin.phosphoricons.Fill
+import com.adamglin.phosphoricons.Regular
+import com.adamglin.phosphoricons.fill.CalendarBlank
+import com.adamglin.phosphoricons.fill.CheckCircle
+import com.adamglin.phosphoricons.fill.Target
+import com.adamglin.phosphoricons.fill.TrendUp
+import com.adamglin.phosphoricons.regular.CalendarBlank
+import com.adamglin.phosphoricons.regular.CheckCircle
+import com.adamglin.phosphoricons.regular.Target
+import com.adamglin.phosphoricons.regular.TrendUp
 import com.fuad.rihlam.ui.components.doodleBackground
 import com.fuad.rihlam.ui.goal.GoalScreen
 import com.fuad.rihlam.ui.goal.GoalViewModel
@@ -31,14 +44,14 @@ import com.composables.icons.lucide.R as LucidR
 enum class Tab(
     val label: String,
     val startRoute: NavKey,
-    val iconRes: Int,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
 ) {
-    Today("Today", TodayRoute, LucidR.drawable.lucide_ic_circle_check),
-    Week("Week", WeekRoute, LucidR.drawable.lucide_ic_calendar),
+    Today("Today", TodayRoute, PhosphorIcons.Regular.CheckCircle, PhosphorIcons.Fill.CheckCircle),
+    Week("Week", WeekRoute, PhosphorIcons.Regular.CalendarBlank, PhosphorIcons.Fill.CalendarBlank),
 
-    Goal("Goal", GoalRoute, LucidR.drawable.lucide_ic_target),
-
-    Progress("Progress", ProgressRoute, LucidR.drawable.lucide_ic_trending_up),
+    Goal("Goal", GoalRoute, PhosphorIcons.Regular.Target, PhosphorIcons.Fill.Target),
+    Progress("Progress", ProgressRoute, PhosphorIcons.Regular.TrendUp, PhosphorIcons.Fill.TrendUp),
 }
 
 @Composable
@@ -100,7 +113,7 @@ fun RihlamNav(
                     currentBackStack.removeLastOrNull()
                 }
             },
-            modifier = Modifier.padding(innerPadding).padding(top = RihlamSpacing.lg),
+            modifier = Modifier.padding(innerPadding).padding(top = RihlamSpacing.md),
             entryProvider = entryProvider {
                 entry<TodayRoute> { TodayScreen(viewModel = todayViewModel) }
                 entry<WeekRoute> {  WeekScreen(

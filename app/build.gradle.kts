@@ -46,6 +46,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.ui.graphics)
     implementation(libs.compose.icons.lucide)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
