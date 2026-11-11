@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.theme.RihlamTheme
@@ -58,16 +59,6 @@ fun WeekScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
-        Text(
-            text = if (state.isForced)
-                "WEEK ${state.displayedWeekNumber} OF ${state.totalWeeks} · FINISHING"
-            else
-                "WEEK ${state.displayedWeekNumber} OF ${state.totalWeeks}",
-            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
-            color = MaterialTheme.colorScheme.secondary,
-        )
-
-        Spacer(Modifier.height(RihlamSpacing.xs))
 
         Text(
             text = when {
@@ -79,6 +70,9 @@ fun WeekScreen(
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onBackground,
         )
+
+        Spacer(Modifier.height(10.dp))
+        Squiggle()
 
         Spacer(Modifier.height(RihlamSpacing.xl))
 
@@ -488,14 +482,6 @@ private fun CheckMode(
                 }
             }
         }
-
-        Spacer(Modifier.height(RihlamSpacing.md))
-
-        Text(
-            text = "Not perfect weeks — no zero weeks.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
 
         Spacer(Modifier.height(RihlamSpacing.md))
 

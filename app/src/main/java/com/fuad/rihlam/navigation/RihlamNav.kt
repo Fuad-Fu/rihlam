@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -113,7 +114,7 @@ fun RihlamNav(
                     currentBackStack.removeLastOrNull()
                 }
             },
-            modifier = Modifier.padding(innerPadding).padding(top = RihlamSpacing.md),
+            modifier = Modifier.padding(innerPadding).padding(top = 14.dp),
             entryProvider = entryProvider {
                 entry<TodayRoute> { TodayScreen(viewModel = todayViewModel) }
                 entry<WeekRoute> {  WeekScreen(
