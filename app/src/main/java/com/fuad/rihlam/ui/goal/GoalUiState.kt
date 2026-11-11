@@ -7,6 +7,14 @@ data class GoalUi(
     val name: String,
     val description: String,
     val tier: String,
+    val sortOrder: Int,
+)
+
+data class GoalDraft(
+    val id: String?,
+    val name: String = "",
+    val description: String = "",
+    val tier: String = "secondary",
 )
 
 data class GoalUiState(
@@ -15,5 +23,6 @@ data class GoalUiState(
     val endDate: LocalDate? = null,
     val totalDays: Int = 0,
     val totalWeeks: Int = 0,
+    val draft: GoalDraft? = null,
     val isLoading: Boolean = true,
 )
