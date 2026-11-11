@@ -27,7 +27,7 @@ val LightLine = Color(0xFFE3DED1)
 val DarkLine = Color(0xFF242E28)
 
 // Primary (green)
-val LightPrimary = Color(0xFF087F3F)
+val LightPrimary = Color(0xFF4ECB8B)
 val LightPrimarySoft = Color(0xFFE3EFE7)
 val LightPrimaryMid = Color(0xFFB7D3C1)
 val LightInkOnPrimary = Color(0xFFFFFFFF)

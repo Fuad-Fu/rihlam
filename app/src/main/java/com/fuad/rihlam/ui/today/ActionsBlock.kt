@@ -2,6 +2,7 @@ package com.fuad.rihlam.ui.today
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -35,6 +40,7 @@ fun ActionsBlock(
     actions: List<ActionUi>,
     onStateChange: (id: String, state: ActionState) -> Unit,
     onDelete: (id: String) -> Unit,
+    showUpcoming: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -52,6 +58,7 @@ fun ActionsBlock(
                         action = action,
                         onStateChange = { onStateChange(action.id, it) },
                         onDelete = { onDelete(action.id) },
+                        isUpcoming = showUpcoming,
                     )
                     if (index < actions.lastIndex) {
                         Box(
@@ -96,24 +103,57 @@ private fun ActionRow(
     action: ActionUi,
     onStateChange: (ActionState) -> Unit,
     onDelete: () -> Unit,
+    isUpcoming: Boolean = false,
 ) {
     val rowBg = when (action.state) {
-        ActionState.Done -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        ActionState.Minimum -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)
-        ActionState.Missed -> MaterialTheme.colorScheme.error.copy(alpha = 0.06f)
-        null -> Color.Transparent
+        ActionState.Done -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+        ActionState.Minimum -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+        ActionState.Missed -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
+        null -> MaterialTheme.colorScheme.surface
     }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(rowBg)
-            .padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.lg),
+            .padding(
+                horizontal = RihlamSpacing.md,
+                vertical = RihlamSpacing.lg,
+            ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
         ) {
             Column(Modifier.weight(1f)) {
+                if (isUpcoming) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(percent = 10))
+                                .background(MaterialTheme.colorScheme.primary)
+                                .border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                    shape = RoundedCornerShape(percent = 10)
+                                )
+                                .padding(
+                                    horizontal = RihlamSpacing.sm,
+                                    vertical = RihlamSpacing.xxs,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "UP NEXT ACTION",
+                                style = Mono.copy(fontSize = 10.sp, letterSpacing = 0.12.em),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(RihlamSpacing.lg))
+                }
                 Text(
                     text = action.text,
                     style = MaterialTheme.typography.titleMedium,

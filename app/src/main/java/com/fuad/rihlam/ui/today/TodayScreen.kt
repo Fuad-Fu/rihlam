@@ -107,10 +107,17 @@ fun TodayScreen(
 
                     Spacer(Modifier.height(RihlamSpacing.sm))
 
+                    val focus = visibleActions.firstOrNull()
+                    val focusTime = focus?.let { parseActionTime(it.time) }
+                    val focusIsUpcoming = focusTime != null && focusTime >= now
+
                     ActionsBlock(
                         actions = visibleActions,
                         onStateChange = viewModel::onActionStateChange,
                         onDelete = viewModel::onActionDelete,
+                        showUpcoming = !uiState.actionsExpanded
+                            && uiState.actions.size > 1
+                            && focusIsUpcoming,
                     )
 
                     Spacer(Modifier.height(RihlamSpacing.xs))
