@@ -110,6 +110,10 @@ class TodayViewModel(
     fun onActionsExpandedToggle() {
         expandedFlow.value = !expandedFlow.value
     }
+
+    fun onActionsAddFocus() {
+        expandedFlow.value = false
+    }
 }
 
 private fun DayActionEntity.toUi() = ActionUi(

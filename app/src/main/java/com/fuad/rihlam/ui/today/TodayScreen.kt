@@ -44,15 +44,9 @@ fun TodayScreen(
     val showRestToggle = uiState.actions.isEmpty()
     var reflectionDialogVisible by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(showReflection, uiState.reflection) {
-        if (showReflection && uiState.reflection.isBlank() && !reflectionDialogVisible) {
-            reflectionDialogVisible = true
-        }
-    }
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg)
     ) {
 
@@ -67,61 +61,69 @@ fun TodayScreen(
 
         Spacer(Modifier.height(RihlamSpacing.xl))
 
-        when {
-            uiState.isLoading -> Unit  // nothing rendered, avoid empty-state flash
-            uiState.isRestDay -> RestDayMessage()
-            else -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "TODAY'S ACTIONS",
-                        style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (uiState.actions.size > 1) {
-                        Text(
-                            text = if (uiState.actionsExpanded) "Hide" else "Show all",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable(onClick = viewModel::onActionsExpandedToggle)
-                                .padding(horizontal = RihlamSpacing.xs, vertical = RihlamSpacing.xxs),
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(RihlamSpacing.sm))
-
-                ActionsBlock(
-                    actions = if (uiState.actionsExpanded) uiState.actions else uiState.actions.take(1),
-                    onStateChange = viewModel::onActionStateChange,
-                    onDelete = viewModel::onActionDelete,
+        if(!uiState.isRestDay){
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "TODAY'S ACTIONS",
+                    style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-
-                Spacer(Modifier.height(RihlamSpacing.xs))
-
-                AddActionSection(onAdd = viewModel::onActionAdd)
+                if (uiState.actions.size > 1) {
+                    Text(
+                        text = if (uiState.actionsExpanded) "Hide" else "Show all",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = viewModel::onActionsExpandedToggle)
+                            .padding(horizontal = RihlamSpacing.xs, vertical = RihlamSpacing.xxs),
+                    )
+                }
             }
         }
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            when {
+                uiState.isLoading -> Unit
+                uiState.isRestDay -> RestDayMessage()
+                else -> {
 
-        if (showRestToggle) {
-            Spacer(Modifier.height(RihlamSpacing.md))
-            RestToggle(isOn = uiState.isRestDay, onToggle = viewModel::onRestToggle)
+                    Spacer(Modifier.height(RihlamSpacing.sm))
+
+                    ActionsBlock(
+                        actions = if (uiState.actionsExpanded) uiState.actions else uiState.actions.take(1),
+                        onStateChange = viewModel::onActionStateChange,
+                        onDelete = viewModel::onActionDelete,
+                    )
+
+                    Spacer(Modifier.height(RihlamSpacing.xs))
+
+                    AddActionSection(onAdd = viewModel::onActionAdd, onFocus = viewModel::onActionsAddFocus)
+                }
+            }
+
+            if (showRestToggle) {
+                Spacer(Modifier.height(RihlamSpacing.md))
+                RestToggle(isOn = uiState.isRestDay, onToggle = viewModel::onRestToggle)
+            }
+
+            if (showReflection) {
+                Spacer(Modifier.height(RihlamSpacing.md))
+                ReflectionPrompt(
+                    currentReflection = uiState.reflection,
+                    onClick = { reflectionDialogVisible = true }
+                )
+            }
+
+            Spacer(Modifier.height(RihlamSpacing.xxl))
         }
-
-        if (showReflection) {
-            Spacer(Modifier.height(RihlamSpacing.md))
-            ReflectionPrompt(
-                currentReflection = uiState.reflection,
-                onClick = { reflectionDialogVisible = true }
-            )
-        }
-
-        Spacer(Modifier.height(RihlamSpacing.xxl))
     }
 
     if (reflectionDialogVisible) {

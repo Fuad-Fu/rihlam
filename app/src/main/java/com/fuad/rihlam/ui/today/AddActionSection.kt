@@ -46,6 +46,7 @@ import kotlinx.datetime.LocalTime
 @Composable
 fun AddActionSection(
     onAdd: (text: String, time: String) -> Unit,
+    onFocus: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -69,6 +70,8 @@ fun AddActionSection(
             )
         }
     } else {
+        onFocus()
+
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
         Surface(
