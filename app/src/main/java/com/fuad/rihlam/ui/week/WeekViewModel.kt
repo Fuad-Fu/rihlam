@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fuad.rihlam.data.local.dao.GoalDao
 import com.fuad.rihlam.data.local.dao.WeekGoalDao
-import com.fuad.rihlam.data.local.entity.GoalEntity
 import com.fuad.rihlam.data.local.entity.WeekGoalEntity
 import com.fuad.rihlam.domain.PlanConfig
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,14 +34,6 @@ class WeekViewModel(
 
     private val draftFlow = MutableStateFlow<Map<String, WeekGoalDraft>>(emptyMap())
     private val isEditingFlow = MutableStateFlow(false)
-
-    init {
-        viewModelScope.launch {
-            if (goalDao.count() == 0) {
-                goalDao.upsertAll(DEFAULT_GOALS)
-            }
-        }
-    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<WeekUiState> = weekGoalDao
@@ -162,13 +153,5 @@ class WeekViewModel(
             draftFlow.value = emptyMap()
             isEditingFlow.value = false
         }
-    }
-
-    companion object {
-        private val DEFAULT_GOALS = listOf(
-            GoalEntity("g1", "Read 10 pages", "Every day", "primary", 0),
-            GoalEntity("g2", "Pray on time", "Five times", "primary", 1),
-            GoalEntity("g3", "Walk 30 minutes", "Outside", "secondary", 2),
-        )
     }
 }

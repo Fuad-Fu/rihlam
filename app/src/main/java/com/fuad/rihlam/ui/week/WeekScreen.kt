@@ -47,6 +47,7 @@ import com.fuad.rihlam.ui.theme.Shapes
 @Composable
 fun WeekScreen(
     viewModel: WeekViewModel,
+    onNavigateToGoal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -83,6 +84,7 @@ fun WeekScreen(
 
         when {
             state.isLoading -> Unit
+            state.goals.isEmpty() -> NoGoalsHint(onNavigateToGoal = onNavigateToGoal)
             state.isEditing -> SetupMode(
                 state = state,
                 onSkipToggle = viewModel::onSkipToggle,
@@ -113,6 +115,52 @@ fun WeekScreen(
     }
 }
 
+@Composable
+private fun NoGoalsHint(onNavigateToGoal: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(RihlamSpacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "No goals yet.",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(RihlamSpacing.xxs))
+            Text(
+                text = "Set them up in the Goal tab, then come back here.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(RihlamSpacing.md))
+            Box(
+                modifier = Modifier
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onNavigateToGoal)
+                    .padding(horizontal = RihlamSpacing.lg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Go to Goal tab",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.surface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
 @Composable
 private fun ForcedMode(
     state: WeekUiState,
@@ -540,14 +588,14 @@ private fun GoalCheckRow(
                 style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.11.em),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (goal.description.isNotBlank()) {
+            if (goal.note.isNotBlank()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(9.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
                     Text(
-                        text = goal.description,
+                        text = goal.note,
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onBackground,
                         ),

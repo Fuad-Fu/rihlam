@@ -100,7 +100,10 @@ fun RihlamNav(
             modifier = Modifier.padding(innerPadding).padding(top = RihlamSpacing.lg),
             entryProvider = entryProvider {
                 entry<TodayRoute> { TodayScreen(viewModel = todayViewModel) }
-                entry<WeekRoute> { WeekScreen(viewModel = weekViewModel) }
+                entry<WeekRoute> {  WeekScreen(
+                    viewModel = weekViewModel,
+                    onNavigateToGoal = { selectedTabName = Tab.Goal.name },
+                ) }
                 entry<GoalRoute> { GoalScreen(viewModel = goalViewModel) }
                 entry<ProgressRoute> { ProgressScreen() }
             }
