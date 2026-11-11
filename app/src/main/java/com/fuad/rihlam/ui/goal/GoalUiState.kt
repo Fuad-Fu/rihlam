@@ -1,0 +1,19 @@
+package com.fuad.rihlam.ui.goal
+
+import kotlinx.datetime.LocalDate
+
+data class GoalUi(
+    val id: String,
+    val name: String,
+    val description: String,
+    val tier: String,
+)
+
+data class GoalUiState(
+    val goals: List<GoalUi> = emptyList(),
+    val startDate: LocalDate? = null,
+    val endDate: LocalDate? = null,
+    val totalDays: Int = 0,
+    val totalWeeks: Int = 0,
+    val isLoading: Boolean = true,
+)

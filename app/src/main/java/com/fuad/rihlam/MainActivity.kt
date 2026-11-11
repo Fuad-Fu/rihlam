@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fuad.rihlam.data.local.RihlamDatabase
 import com.fuad.rihlam.domain.PlanConfig
 import com.fuad.rihlam.navigation.RihlamNav
+import com.fuad.rihlam.ui.goal.GoalViewModel
 import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.today.TodayScreen
 import com.fuad.rihlam.ui.today.TodayViewModel
@@ -34,6 +35,12 @@ class MainActivity : ComponentActivity() {
         val weekFactory = viewModelFactory {
             initializer { WeekViewModel(db.goalDao(), db.weekGoalDao(), planConfig) }
         }
+
+        val goalFactory = viewModelFactory {
+            initializer { GoalViewModel(db.goalDao(), planConfig) }
+        }
+        val goalVm: GoalViewModel by viewModels { goalFactory }
+
         val todayVm: TodayViewModel by viewModels { todayFactory }
         val weekVm: WeekViewModel by viewModels { weekFactory }
 
@@ -44,7 +51,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             RihlamTheme {
-                RihlamNav(todayViewModel = todayVm, weekViewModel = weekVm)
+                RihlamNav(
+                    todayViewModel = todayVm,
+                    weekViewModel = weekVm,
+                    goalViewModel = goalVm,
+                )
             }
         }
     }

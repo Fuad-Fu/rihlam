@@ -18,6 +18,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.fuad.rihlam.ui.components.doodleBackground
 import com.fuad.rihlam.ui.goal.GoalScreen
+import com.fuad.rihlam.ui.goal.GoalViewModel
+import com.fuad.rihlam.ui.progress.ProgressScreen
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.today.TodayScreen
 import com.fuad.rihlam.ui.today.TodayViewModel
@@ -32,13 +34,17 @@ enum class Tab(
 ) {
     Today("Today", TodayRoute, LucidR.drawable.lucide_ic_circle_check),
     Week("Week", WeekRoute, LucidR.drawable.lucide_ic_calendar),
-    Plan("Plan", GoalRoute, LucidR.drawable.lucide_ic_target),
+
+    Goal("Goal", GoalRoute, LucidR.drawable.lucide_ic_target),
+
+    Progress("Progress", ProgressRoute, LucidR.drawable.lucide_ic_trending_up),
 }
 
 @Composable
 fun RihlamNav(
     todayViewModel: TodayViewModel,
     weekViewModel: WeekViewModel,
+    goalViewModel: GoalViewModel,
     modifier: Modifier = Modifier,
 ) {
     var selectedTabName by rememberSaveable { mutableStateOf(Tab.Today.name) }
@@ -46,12 +52,14 @@ fun RihlamNav(
 
     val todayBackStack = rememberNavBackStack(TodayRoute)
     val weekBackStack = rememberNavBackStack(WeekRoute)
-    val planBackStack = rememberNavBackStack(GoalRoute)
+    val goalBackStack = rememberNavBackStack(GoalRoute)
+    val progressBackStack = rememberNavBackStack(ProgressRoute)
 
     val currentBackStack = when (selectedTab) {
         Tab.Today -> todayBackStack
         Tab.Week -> weekBackStack
-        Tab.Plan -> planBackStack
+        Tab.Goal -> goalBackStack
+        Tab.Progress -> progressBackStack
     }
 
     val dark = isSystemInDarkTheme()
@@ -93,8 +101,9 @@ fun RihlamNav(
             entryProvider = entryProvider {
                 entry<TodayRoute> { TodayScreen(viewModel = todayViewModel) }
                 entry<WeekRoute> { WeekScreen(viewModel = weekViewModel) }
-                entry<GoalRoute> { GoalScreen() }
-            },
+                entry<GoalRoute> { GoalScreen(viewModel = goalViewModel) }
+                entry<ProgressRoute> { ProgressScreen() }
+            }
         )
     }
 }

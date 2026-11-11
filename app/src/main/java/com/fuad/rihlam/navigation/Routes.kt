@@ -10,3 +10,6 @@ data object WeekRoute : NavKey
 
 @Serializable
 data object GoalRoute : NavKey
+
+@Serializable
+data object ProgressRoute : NavKey
