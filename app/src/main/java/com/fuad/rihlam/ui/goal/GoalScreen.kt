@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,9 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.theme.Shapes
+import kotlinx.datetime.LocalDate
 
 @Composable
 fun GoalScreen(
@@ -46,21 +49,14 @@ fun GoalScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
-        Spacer(Modifier.height(RihlamSpacing.lg))
-
-        Text(
-            text = "THE PLAN",
-            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
-            color = MaterialTheme.colorScheme.secondary,
-        )
-
-        Spacer(Modifier.height(RihlamSpacing.xs))
-
         Text(
             text = "What you're becoming",
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onBackground,
         )
+
+        Spacer(Modifier.height(10.dp))
+        Squiggle()
 
         Spacer(Modifier.height(RihlamSpacing.xl))
 
@@ -161,26 +157,61 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Spacer(Modifier.height(RihlamSpacing.xs))
-
-            Text(
-                text = "${state.totalDays} days · ${state.totalWeeks} weeks",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
 
             if (state.startDate != null && state.endDate != null) {
-                Spacer(Modifier.height(RihlamSpacing.xxs))
-                Text(
-                    text = "${state.startDate} → ${state.endDate}",
-                    style = Mono.copy(fontSize = 11.5.sp, letterSpacing = 0.02.em),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.height(RihlamSpacing.md))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DateBlock(
+                        label = "FROM",
+                        date = formatShortDate(state.startDate),
+                        alignment = Alignment.Start,
+                    )
+                    Text(
+                        text = "→",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    DateBlock(
+                        label = "TO",
+                        date = formatShortDate(state.endDate),
+                        alignment = Alignment.End,
+                    )
+                }
             }
         }
     }
 }
 
+@Composable
+private fun DateBlock(
+    label: String,
+    date: String,
+    alignment: Alignment.Horizontal,
+) {
+    Column(horizontalAlignment = alignment) {
+        Text(
+            text = label,
+            style = Mono.copy(fontSize = 9.5.sp, letterSpacing = 0.1.em),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = date,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+private fun formatShortDate(date: LocalDate): String {
+    val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
+    return "${months[date.month.ordinal]} ${date.day}, ${date.year}"
+}
 @Composable
 private fun GoalCard(goal: GoalUi, onClick: () -> Unit) {
     Surface(

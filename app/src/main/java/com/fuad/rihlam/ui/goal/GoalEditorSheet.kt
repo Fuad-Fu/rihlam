@@ -86,7 +86,7 @@ fun GoalEditorSheet(
             Text(
                 text = if (isNew) "NEW GOAL" else "EDIT GOAL",
                 style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.height(RihlamSpacing.xs))
             Text(
@@ -113,7 +113,7 @@ fun GoalEditorSheet(
             Spacer(Modifier.height(RihlamSpacing.md))
 
             Text(
-                text = "CONTEXT (OPTIONAL)",
+                text = "DESCRIPTION (OPTIONAL)",
                 style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.11.em),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
