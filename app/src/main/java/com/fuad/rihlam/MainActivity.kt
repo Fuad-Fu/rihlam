@@ -12,6 +12,7 @@ import com.fuad.rihlam.data.local.RihlamDatabase
 import com.fuad.rihlam.domain.PlanConfig
 import com.fuad.rihlam.navigation.RihlamNav
 import com.fuad.rihlam.ui.goal.GoalViewModel
+import com.fuad.rihlam.ui.progress.ProgressViewModel
 import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.today.TodayScreen
 import com.fuad.rihlam.ui.today.TodayViewModel
@@ -42,7 +43,13 @@ class MainActivity : ComponentActivity() {
         val goalVm: GoalViewModel by viewModels { goalFactory }
 
         val todayVm: TodayViewModel by viewModels { todayFactory }
+
         val weekVm: WeekViewModel by viewModels { weekFactory }
+
+        val progressFactory = viewModelFactory {
+            initializer { ProgressViewModel(db.dayDao(), planConfig) }
+        }
+        val progressVm: ProgressViewModel by viewModels { progressFactory }
 
         splashScreen.setKeepOnScreenCondition {
             todayVm.uiState.value.isLoading
@@ -55,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     todayViewModel = todayVm,
                     weekViewModel = weekVm,
                     goalViewModel = goalVm,
+                    progressViewModel = progressVm,
                 )
             }
         }

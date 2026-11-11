@@ -38,4 +38,10 @@ interface DayDao {
         insertDayIfMissing(action.dayDate)
         upsertAction(action)
     }
+
+    @Query("SELECT * FROM days")
+    fun observeAllDays(): Flow<List<DayEntity>>
+
+    @Query("SELECT * FROM day_actions")
+    fun observeAllActions(): Flow<List<DayActionEntity>>
 }

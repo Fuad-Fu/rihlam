@@ -20,6 +20,7 @@ import com.fuad.rihlam.ui.components.doodleBackground
 import com.fuad.rihlam.ui.goal.GoalScreen
 import com.fuad.rihlam.ui.goal.GoalViewModel
 import com.fuad.rihlam.ui.progress.ProgressScreen
+import com.fuad.rihlam.ui.progress.ProgressViewModel
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.today.TodayScreen
 import com.fuad.rihlam.ui.today.TodayViewModel
@@ -45,6 +46,7 @@ fun RihlamNav(
     todayViewModel: TodayViewModel,
     weekViewModel: WeekViewModel,
     goalViewModel: GoalViewModel,
+    progressViewModel: ProgressViewModel,
     modifier: Modifier = Modifier,
 ) {
     var selectedTabName by rememberSaveable { mutableStateOf(Tab.Today.name) }
@@ -105,7 +107,7 @@ fun RihlamNav(
                     onNavigateToGoal = { selectedTabName = Tab.Goal.name },
                 ) }
                 entry<GoalRoute> { GoalScreen(viewModel = goalViewModel) }
-                entry<ProgressRoute> { ProgressScreen() }
+                entry<ProgressRoute> { ProgressScreen(viewModel = progressViewModel) }
             }
         )
     }
