@@ -37,9 +37,10 @@ class MainActivity : ComponentActivity() {
         val db = RihlamDatabase.get(applicationContext)
         val planPrefs = PlanPreferences.get(applicationContext)
 
-        // Pre-read initial state so there's no flash between setup and app.
         val initialPlan = runBlocking { planPrefs.planFlow.first() }
         val initialGoals = runBlocking { db.goalDao().observeAll().first() }
+
+        val initialGoalsOnboardingDone = runBlocking { planPrefs.goalsOnboardingDoneFlow.first() }
 
         splashScreen.setKeepOnScreenCondition { false }
 
@@ -48,8 +49,8 @@ class MainActivity : ComponentActivity() {
             RihlamTheme {
                 val scope = rememberCoroutineScope()
                 val plan by planPrefs.planFlow.collectAsStateWithLifecycle(initialValue = initialPlan)
-                val goals by db.goalDao().observeAll()
-                    .collectAsStateWithLifecycle(initialValue = initialGoals)
+                val goalsOnboardingDone by planPrefs.goalsOnboardingDoneFlow
+                    .collectAsStateWithLifecycle(initialValue = initialGoalsOnboardingDone)
 
                 when {
                     plan == null -> {
@@ -61,11 +62,19 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
-                    goals.isEmpty() -> {
+                    !goalsOnboardingDone -> {
                         SetupBackdrop {
                             GoalsSetupSheet(
                                 onSave = { newGoals ->
-                                    scope.launch { db.goalDao().upsertAll(newGoals) }
+                                    scope.launch {
+                                        db.goalDao().upsertAll(newGoals)
+                                        planPrefs.markGoalsOnboardingDone()
+                                    }
+                                },
+                                onSkip = {
+                                    scope.launch {
+                                        planPrefs.markGoalsOnboardingDone()
+                                    }
                                 },
                             )
                         }

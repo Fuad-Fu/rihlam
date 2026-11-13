@@ -22,6 +22,8 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -55,7 +57,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
-
+import kotlinx.datetime.todayIn
+import androidx.compose.material3.SelectableDates
 @Composable
 fun SetupBackdrop(content: @Composable () -> Unit) {
     Box(
@@ -78,19 +81,28 @@ fun SetupBackdrop(content: @Composable () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DurationSetupSheet(onSave: (start: LocalDate, end: LocalDate) -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden },
+    )
     var start by remember { mutableStateOf<LocalDate?>(null) }
     var end by remember { mutableStateOf<LocalDate?>(null) }
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
 
+
     val valid = start != null && end != null && end!! >= start!!
+
+    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val todayMillis = today.toEpochMillis()
+
     val totalDays = if (valid) (start!!.daysUntil(end!!) + 1).toInt() else 0
     val totalWeeks = (totalDays + 6) / 7
 
     ModalBottomSheet(
-        onDismissRequest = { /* mandatory — no-op */ },
+        onDismissRequest = { /* no-op */ },
         sheetState = sheetState,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         containerColor = MaterialTheme.colorScheme.background,
         dragHandle = {
             Box(
@@ -190,8 +202,17 @@ fun DurationSetupSheet(onSave: (start: LocalDate, end: LocalDate) -> Unit) {
     }
 
     if (showStartPicker) {
+        val minStart = todayMillis
         val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = (start ?: LocalDate(2026, 1, 1)).toEpochMillis(),
+            initialSelectedDateMillis = start?.toEpochMillis() ?: todayMillis,
+            selectableDates = remember(minStart) {
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis >= minStart
+                    override fun isSelectableYear(year: Int): Boolean =
+                        year >= today.year
+                }
+            },
         )
         DatePickerDialog(
             onDismissRequest = { showStartPicker = false },
@@ -210,8 +231,17 @@ fun DurationSetupSheet(onSave: (start: LocalDate, end: LocalDate) -> Unit) {
     }
 
     if (showEndPicker) {
+        val minEnd = start?.toEpochMillis() ?: todayMillis
         val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = (end ?: start ?: LocalDate(2026, 1, 1)).toEpochMillis(),
+            initialSelectedDateMillis = end?.toEpochMillis() ?: start?.toEpochMillis() ?: todayMillis,
+            selectableDates = remember(minEnd) {
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis >= minEnd
+                    override fun isSelectableYear(year: Int): Boolean =
+                        year >= today.year
+                }
+            },
         )
         DatePickerDialog(
             onDismissRequest = { showEndPicker = false },
@@ -238,7 +268,7 @@ private data class GoalDraft(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GoalsSetupSheet(onSave: (goals: List<GoalEntity>) -> Unit) {
+fun GoalsSetupSheet(onSave: (goals: List<GoalEntity>) -> Unit, onSkip: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var goals by remember { mutableStateOf(listOf(GoalDraft())) }
@@ -246,7 +276,7 @@ fun GoalsSetupSheet(onSave: (goals: List<GoalEntity>) -> Unit) {
     val valid = goals.any { it.name.isNotBlank() }
 
     ModalBottomSheet(
-        onDismissRequest = { /* mandatory — no-op */ },
+        onDismissRequest = onSkip,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
         dragHandle = {
@@ -355,6 +385,23 @@ fun GoalsSetupSheet(onSave: (goals: List<GoalEntity>) -> Unit) {
                     onSave(cleaned)
                 },
             )
+
+            Spacer(Modifier.height(RihlamSpacing.xs))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onSkip),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Skip for now",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
