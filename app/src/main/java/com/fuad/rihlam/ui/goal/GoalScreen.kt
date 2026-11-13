@@ -24,7 +24,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -32,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
+import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.theme.Shapes
 import kotlinx.datetime.LocalDate
 
@@ -135,6 +140,9 @@ fun GoalScreen(
 
 @Composable
 private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
+
+    val green = MaterialTheme.colorScheme.primary
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -143,8 +151,30 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
-        Column(Modifier.padding(RihlamSpacing.md)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    val stripeColor = green.copy(alpha = 0.06f)
+                    val spacing = 8.dp.toPx()
+                    val width = 1.dp.toPx()
+                    var x = -size.height
+                    while (x < size.width) {
+                        drawLine(
+                            color = stripeColor,
+                            start = Offset(x, 0f),
+                            end = Offset(x + size.height, size.height),
+                            strokeWidth = width,
+                        )
+                        x += spacing
+                    }
+                }
+                .padding(RihlamSpacing.md),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = "DURATION",
                     style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
@@ -158,9 +188,56 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                 )
             }
 
-            if (state.startDate != null && state.endDate != null) {
-                Spacer(Modifier.height(RihlamSpacing.md))
+            Spacer(Modifier.height(RihlamSpacing.md))
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    text = "${state.totalDays}",
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(RihlamSpacing.xxs))
+                Text(
+                    text = "Days",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Spacer(Modifier.width(RihlamSpacing.md))
+                Text(
+                    text = "or",
+                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 16.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Spacer(Modifier.width(RihlamSpacing.md))
+                Text(
+                    text = "${state.totalWeeks}",
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(RihlamSpacing.xxs))
+                Text(
+                    text = "Weeks",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+
+            if (state.startDate != null && state.endDate != null) {
+                Spacer(Modifier.height(RihlamSpacing.sm))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outline),
+                )
+                Spacer(Modifier.height(RihlamSpacing.sm))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -183,10 +260,10 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                     )
                 }
             }
+
         }
     }
 }
-
 @Composable
 private fun DateBlock(
     label: String,
@@ -210,8 +287,9 @@ private fun DateBlock(
 
 private fun formatShortDate(date: LocalDate): String {
     val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
-    return "${months[date.month.ordinal]} ${date.day}, ${date.year}"
+    return "${months[date.month.ordinal]} ${date.dayOfMonth}, ${date.year}"
 }
+
 @Composable
 private fun GoalCard(goal: GoalUi, onClick: () -> Unit) {
     Surface(
@@ -300,6 +378,80 @@ private fun EmptyGoalsHint() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )
+        }
+    }
+}
+
+
+
+@Preview(name = "Plan card · 90 days", showBackground = true, widthDp = 380)
+@Composable
+private fun PlanCardStandardPreview() {
+    RihlamTheme {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(Modifier.padding(horizontal = RihlamSpacing.lg, vertical = RihlamSpacing.md)) {
+                PlanCard(
+                    state = GoalUiState(
+                        startDate = LocalDate(2026, 10, 25),
+                        endDate = LocalDate(2027, 1, 22),
+                        totalDays = 90,
+                        totalWeeks = 13,
+                        isLoading = false,
+                    ),
+                    onClick = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Plan card · 30 days", showBackground = true, widthDp = 380)
+@Composable
+private fun PlanCardShortPreview() {
+    RihlamTheme {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(Modifier.padding(horizontal = RihlamSpacing.lg, vertical = RihlamSpacing.md)) {
+                PlanCard(
+                    state = GoalUiState(
+                        startDate = LocalDate(2026, 11, 1),
+                        endDate = LocalDate(2026, 11, 30),
+                        totalDays = 30,
+                        totalWeeks = 5,
+                        isLoading = false,
+                    ),
+                    onClick = {},
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Plan card · dark", showBackground = true, widthDp = 380)
+@Composable
+private fun PlanCardDarkPreview() {
+    RihlamTheme(darkTheme = true) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(Modifier.padding(horizontal = RihlamSpacing.lg, vertical = RihlamSpacing.md)) {
+                PlanCard(
+                    state = GoalUiState(
+                        startDate = LocalDate(2026, 10, 25),
+                        endDate = LocalDate(2027, 1, 22),
+                        totalDays = 90,
+                        totalWeeks = 13,
+                        isLoading = false,
+                    ),
+                    onClick = {},
+                )
+            }
         }
     }
 }
