@@ -1,6 +1,5 @@
 package com.fuad.rihlam.data.preferences
 
-import android.annotation.SuppressLint
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -14,13 +13,13 @@ private val Context.planDataStore by preferencesDataStore(name = "plan_prefs")
 
 class PlanPreferences private constructor(private val context: Context) {
 
-    val planFlow: Flow<PlanConfig> = context.planDataStore.data.map { prefs ->
+    val planFlow: Flow<PlanConfig?> = context.planDataStore.data.map { prefs ->
         val startStr = prefs[START_DATE]
         val endStr = prefs[END_DATE]
         if (startStr != null && endStr != null) {
             PlanConfig(LocalDate.parse(startStr), LocalDate.parse(endStr))
         } else {
-            PlanConfig(DEFAULT_START, DEFAULT_END)
+            null
         }
     }
 
@@ -32,7 +31,6 @@ class PlanPreferences private constructor(private val context: Context) {
     }
 
     companion object {
-        @SuppressLint("StaticFieldLeak")
         @Volatile
         private var INSTANCE: PlanPreferences? = null
 
@@ -40,9 +38,6 @@ class PlanPreferences private constructor(private val context: Context) {
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: PlanPreferences(context.applicationContext).also { INSTANCE = it }
             }
-
-        private val DEFAULT_START = LocalDate(2026, 10, 25)
-        private val DEFAULT_END = LocalDate(2027, 1, 22)
 
         private val START_DATE = stringPreferencesKey("plan_start_date")
         private val END_DATE = stringPreferencesKey("plan_end_date")

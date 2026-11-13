@@ -5,19 +5,28 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fuad.rihlam.data.local.RihlamDatabase
 import com.fuad.rihlam.data.preferences.PlanPreferences
+import com.fuad.rihlam.domain.PlanConfig
 import com.fuad.rihlam.navigation.RihlamNav
 import com.fuad.rihlam.ui.goal.GoalViewModel
 import com.fuad.rihlam.ui.progress.ProgressViewModel
+import com.fuad.rihlam.ui.setup.DurationSetupSheet
+import com.fuad.rihlam.ui.setup.GoalsSetupSheet
+import com.fuad.rihlam.ui.setup.SetupBackdrop
 import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.today.TodayViewModel
 import com.fuad.rihlam.ui.week.WeekViewModel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
@@ -27,40 +36,49 @@ class MainActivity : ComponentActivity() {
 
         val db = RihlamDatabase.get(applicationContext)
         val planPrefs = PlanPreferences.get(applicationContext)
-        // Fast startup read — DataStore first() resolves in <50ms for two strings.
-        val planConfig = runBlocking { planPrefs.planFlow.first() }
 
-        val todayFactory = viewModelFactory {
-            initializer { TodayViewModel(db.dayDao()) }
-        }
-        val weekFactory = viewModelFactory {
-            initializer { WeekViewModel(db.goalDao(), db.weekGoalDao(), planConfig) }
-        }
-        val goalFactory = viewModelFactory {
-            initializer { GoalViewModel(db.goalDao(), planPrefs, planConfig) }
-        }
-        val progressFactory = viewModelFactory {
-            initializer { ProgressViewModel(db.dayDao(), planConfig) }
-        }
-        val todayVm: TodayViewModel by viewModels { todayFactory }
-        val weekVm: WeekViewModel by viewModels { weekFactory }
-        val goalVm: GoalViewModel by viewModels { goalFactory }
-        val progressVm: ProgressViewModel by viewModels { progressFactory }
+        // Pre-read initial state so there's no flash between setup and app.
+        val initialPlan = runBlocking { planPrefs.planFlow.first() }
+        val initialGoals = runBlocking { db.goalDao().observeAll().first() }
 
-        splashScreen.setKeepOnScreenCondition {
-            todayVm.uiState.value.isLoading
-        }
+        splashScreen.setKeepOnScreenCondition { false }
 
         enableEdgeToEdge()
         setContent {
             RihlamTheme {
-                RihlamNav(
-                    todayViewModel = todayVm,
-                    weekViewModel = weekVm,
-                    goalViewModel = goalVm,
-                    progressViewModel = progressVm,
-                    onPlanChanged = ::restartApp,
-                )
+                val scope = rememberCoroutineScope()
+                val plan by planPrefs.planFlow.collectAsStateWithLifecycle(initialValue = initialPlan)
+                val goals by db.goalDao().observeAll()
+                    .collectAsStateWithLifecycle(initialValue = initialGoals)
+
+                when {
+                    plan == null -> {
+                        SetupBackdrop {
+                            DurationSetupSheet(
+                                onSave = { start, end ->
+                                    scope.launch { planPrefs.savePlan(start, end) }
+                                },
+                            )
+                        }
+                    }
+                    goals.isEmpty() -> {
+                        SetupBackdrop {
+                            GoalsSetupSheet(
+                                onSave = { newGoals ->
+                                    scope.launch { db.goalDao().upsertAll(newGoals) }
+                                },
+                            )
+                        }
+                    }
+                    else -> {
+                        RihlamAppFull(
+                            db = db,
+                            planPrefs = planPrefs,
+                            planConfig = plan!!,
+                            onPlanChanged = ::restartApp,
+                        )
+                    }
+                }
             }
         }
     }
@@ -72,4 +90,41 @@ class MainActivity : ComponentActivity() {
         startActivity(intent)
         finish()
     }
+}
+
+@Composable
+private fun RihlamAppFull(
+    db: RihlamDatabase,
+    planPrefs: PlanPreferences,
+    planConfig: PlanConfig,
+    onPlanChanged: () -> Unit,
+) {
+    val todayVm: TodayViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { TodayViewModel(db.dayDao()) }
+        },
+    )
+    val weekVm: WeekViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { WeekViewModel(db.goalDao(), db.weekGoalDao(), planConfig) }
+        },
+    )
+    val goalVm: GoalViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { GoalViewModel(db.goalDao(), planPrefs, planConfig) }
+        },
+    )
+    val progressVm: ProgressViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { ProgressViewModel(db.dayDao(), planConfig) }
+        },
+    )
+
+    RihlamNav(
+        todayViewModel = todayVm,
+        weekViewModel = weekVm,
+        goalViewModel = goalVm,
+        progressViewModel = progressVm,
+        onPlanChanged = onPlanChanged,
+    )
 }
