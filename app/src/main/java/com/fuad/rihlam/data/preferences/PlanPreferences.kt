@@ -24,6 +24,14 @@ class PlanPreferences private constructor(private val context: Context) {
         }
     }
 
+    val firstLaunchCompleteFlow: Flow<Boolean> = context.planDataStore.data.map { prefs ->
+        prefs[FIRST_LAUNCH_COMPLETE] ?: false
+    }
+
+    suspend fun markFirstLaunchComplete() {
+        context.planDataStore.edit { it[FIRST_LAUNCH_COMPLETE] = true }
+    }
+
     suspend fun savePlan(start: LocalDate, end: LocalDate) {
         context.planDataStore.edit { prefs ->
             prefs[START_DATE] = start.toString()
@@ -45,6 +53,8 @@ class PlanPreferences private constructor(private val context: Context) {
         private val END_DATE = stringPreferencesKey("plan_end_date")
 
         private val GOALS_ONBOARDING_DONE = booleanPreferencesKey("goals_onboarding_done")
+
+        private val FIRST_LAUNCH_COMPLETE = booleanPreferencesKey("first_launch_complete")
     }
 
 

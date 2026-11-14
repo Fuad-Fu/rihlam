@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,6 +44,8 @@ class MainActivity : ComponentActivity() {
         val initialPlan = runBlocking { planPrefs.planFlow.first() }
         val initialGoals = runBlocking { db.goalDao().observeAll().first() }
 
+        val initialFirstLaunchComplete = runBlocking { planPrefs.firstLaunchCompleteFlow.first() }
+
         splashScreen.setKeepOnScreenCondition { false }
 
         enableEdgeToEdge()
@@ -51,9 +54,15 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 val plan by planPrefs.planFlow.collectAsStateWithLifecycle(initialValue = initialPlan)
                 val goals by db.goalDao().observeAll()
-                    .collectAsStateWithLifecycle(initialValue = initialGoals)
-                var durationDismissed by rememberSaveable { mutableStateOf(false) }
-                var goalsDismissed by rememberSaveable { mutableStateOf(false) }
+                    .collectAsStateWithLifecycle(initialGoals)
+                val firstLaunchComplete by planPrefs.firstLaunchCompleteFlow
+                    .collectAsStateWithLifecycle(initialValue = initialFirstLaunchComplete)
+
+                LaunchedEffect(plan, goals) {
+                    if (!firstLaunchComplete && plan != null && goals.isNotEmpty()) {
+                        planPrefs.markFirstLaunchComplete()
+                    }
+                }
 
                 Box(Modifier.fillMaxSize()) {
                     RihlamAppFull(
@@ -62,20 +71,29 @@ class MainActivity : ComponentActivity() {
                         onPlanChanged = {},
                     )
 
-                    if (plan == null && !durationDismissed) {
-                        DurationSetupSheet(
-                            onSave = { start, end ->
-                                scope.launch { planPrefs.savePlan(start, end) }
-                            },
-                            onSkip = { durationDismissed = true },
-                        )
-                    } else if (plan != null && goals.isEmpty() && !goalsDismissed) {
-                        GoalsSetupSheet(
-                            onSave = { newGoals ->
-                                scope.launch { db.goalDao().upsertAll(newGoals) }
-                            },
-                            onSkip = { goalsDismissed = true },
-                        )
+                    if (!firstLaunchComplete) {
+                        if (plan == null) {
+                            DurationSetupSheet(
+                                onSave = { start, end ->
+                                    scope.launch { planPrefs.savePlan(start, end) }
+                                },
+                                onSkip = {
+                                    scope.launch { planPrefs.markFirstLaunchComplete() }
+                                },
+                            )
+                        } else if (goals.isEmpty()) {
+                            GoalsSetupSheet(
+                                onSave = { newGoals ->
+                                    scope.launch {
+                                        db.goalDao().upsertAll(newGoals)
+                                        planPrefs.markFirstLaunchComplete()
+                                    }
+                                },
+                                onSkip = {
+                                    scope.launch { planPrefs.markFirstLaunchComplete() }
+                                },
+                            )
+                        }
                     }
                 }
             }
