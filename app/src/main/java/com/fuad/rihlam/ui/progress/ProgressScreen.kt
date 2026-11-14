@@ -40,6 +40,7 @@ import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.theme.Shapes
 import androidx.compose.runtime.setValue
+import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.setup.DurationSetupSheet
 
 @Composable
@@ -56,22 +57,6 @@ fun ProgressScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
-        if (state.needsSetup) {
-            Spacer(Modifier.height(RihlamSpacing.lg))
-            NeedsPlanCard(onSetDuration = { durationSheetVisible = true })
-            Spacer(Modifier.height(RihlamSpacing.xxl))
-            return@Column
-        }
-
-        Spacer(Modifier.height(RihlamSpacing.lg))
-
-        Text(
-            text = "DAY ${state.currentDay} OF ${state.totalDays}",
-            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
-            color = MaterialTheme.colorScheme.secondary,
-        )
-
-        Spacer(Modifier.height(RihlamSpacing.xs))
 
         Text(
             text = "How far you've come",
@@ -79,13 +64,23 @@ fun ProgressScreen(
             color = MaterialTheme.colorScheme.onBackground,
         )
 
+        Spacer(Modifier.height(10.dp))
+        Squiggle()
+
         Spacer(Modifier.height(RihlamSpacing.xl))
+
+        if (state.needsSetup) {
+            Spacer(Modifier.height(RihlamSpacing.lg))
+            NeedsPlanCard(onSetDuration = { durationSheetVisible = true })
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+            return@Column
+        }
 
         if (state.isLoading) {
             return@Column
         }
 
-        ProgressBar(
+        JourneyProgressCard(
             current = state.currentDay,
             total = state.totalDays,
         )
@@ -145,30 +140,112 @@ fun ProgressScreen(
 }
 
 @Composable
-private fun ProgressBar(current: Int, total: Int) {
-    val progress = if (total == 0) 0f else current.toFloat() / total
-    Column {
-        Box(
-            Modifier
+private fun JourneyProgressCard(current: Int, total: Int) {
+    val progress = if (total == 0) 0f else (current.toFloat() / total).coerceIn(0f, 1f)
+    val percent = (progress * 100).toInt()
+    val remaining = (total - current).coerceAtLeast(0)
+    val primary = MaterialTheme.colorScheme.primary
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(
+            modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .padding(RihlamSpacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(progress.coerceIn(0f, 1f))
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+            Text(
+                text = "THE JOURNEY",
+                style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            Spacer(Modifier.height(RihlamSpacing.sm))
+
+            Row {
+                Text(
+                    text = "$current",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = primary,
+                )
+                Spacer(Modifier.width(RihlamSpacing.xs))
+                Text(
+                    text = "of",
+                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 20.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Spacer(Modifier.width(RihlamSpacing.xs))
+                Text(
+                    text = "$total",
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+
+            Spacer(Modifier.height(RihlamSpacing.md))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .align(Alignment.CenterStart)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(2.dp)
+                        .align(Alignment.CenterStart)
+                        .background(primary),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(8.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(primary),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(RihlamSpacing.sm))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "$percent% complete",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = when (remaining) {
+                        0 -> "Completed"
+                        1 -> "1 day left"
+                        else -> "$remaining days left"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Spacer(Modifier.height(RihlamSpacing.xs))
-        Text(
-            text = "${(progress * 100).toInt()}% of the journey",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
