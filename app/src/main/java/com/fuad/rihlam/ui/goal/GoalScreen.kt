@@ -229,7 +229,8 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                 )
             }
 
-            if (state.startDate != null && state.endDate != null) {
+            val plan = state.planConfig
+            if (plan != null) {
                 Spacer(Modifier.height(RihlamSpacing.sm))
                 Box(
                     Modifier
@@ -245,7 +246,7 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                 ) {
                     DateBlock(
                         label = "FROM",
-                        date = formatShortDate(state.startDate),
+                        date = formatShortDate(plan.startDate),
                         alignment = Alignment.Start,
                     )
                     Text(
@@ -255,7 +256,7 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                     )
                     DateBlock(
                         label = "TO",
-                        date = formatShortDate(state.endDate),
+                        date = formatShortDate(plan.endDate),
                         alignment = Alignment.End,
                     )
                 }

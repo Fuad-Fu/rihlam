@@ -13,6 +13,8 @@ data class DayCell(
 )
 
 data class ProgressUiState(
+    val planConfig: com.fuad.rihlam.domain.PlanConfig? = null,
+    val needsSetup: Boolean = false,
     val currentDay: Int = 1,
     val totalDays: Int = 90,
     val totalWeeks: Int = 13,

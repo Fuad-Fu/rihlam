@@ -1,5 +1,6 @@
 package com.fuad.rihlam.ui.goal
 
+import com.fuad.rihlam.domain.PlanConfig
 import kotlinx.datetime.LocalDate
 
 data class GoalUi(
@@ -19,13 +20,15 @@ data class GoalDraft(
 
 data class GoalUiState(
     val goals: List<GoalUi> = emptyList(),
-    val startDate: LocalDate? = null,
-    val endDate: LocalDate? = null,
-    val totalDays: Int = 0,
-    val totalWeeks: Int = 0,
+    val planConfig: PlanConfig? = null,
     val draft: GoalDraft? = null,
     val isPlanEditorOpen: Boolean = false,
     val planDraftStart: LocalDate? = null,
     val planDraftEnd: LocalDate? = null,
     val isLoading: Boolean = true,
-)
+) {
+    val startDate: LocalDate? get() = planConfig?.startDate
+    val endDate: LocalDate? get() = planConfig?.endDate
+    val totalDays: Int get() = planConfig?.totalDays ?: 0
+    val totalWeeks: Int get() = planConfig?.totalWeeks ?: 0
+}

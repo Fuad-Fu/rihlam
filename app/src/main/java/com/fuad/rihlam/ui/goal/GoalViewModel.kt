@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.fuad.rihlam.data.local.dao.GoalDao
 import com.fuad.rihlam.data.local.entity.GoalEntity
 import com.fuad.rihlam.data.preferences.PlanPreferences
-import com.fuad.rihlam.domain.PlanConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +23,6 @@ private data class PlanEditorState(
 class GoalViewModel(
     private val goalDao: GoalDao,
     private val planPreferences: PlanPreferences,
-    private val planConfig: PlanConfig,
 ) : ViewModel() {
 
     private val draftFlow = MutableStateFlow<GoalDraft?>(null)
@@ -32,9 +30,10 @@ class GoalViewModel(
 
     val uiState: StateFlow<GoalUiState> = combine(
         goalDao.observeAll(),
+        planPreferences.planFlow,
         draftFlow,
         planEditorFlow,
-    ) { goals, draft, planEditor ->
+    ) { goals, plan, draft, editor ->
         GoalUiState(
             goals = goals.map { g ->
                 GoalUi(
@@ -45,14 +44,11 @@ class GoalViewModel(
                     sortOrder = g.sortOrder,
                 )
             },
-            startDate = planConfig.startDate,
-            endDate = planConfig.endDate,
-            totalDays = planConfig.totalDays,
-            totalWeeks = planConfig.totalWeeks,
+            planConfig = plan,
             draft = draft,
-            isPlanEditorOpen = planEditor.isOpen,
-            planDraftStart = planEditor.start,
-            planDraftEnd = planEditor.end,
+            isPlanEditorOpen = editor.isOpen,
+            planDraftStart = editor.start,
+            planDraftEnd = editor.end,
             isLoading = false,
         )
     }.stateIn(
@@ -126,10 +122,11 @@ class GoalViewModel(
     }
 
     fun onOpenPlanEditor() {
+        val plan = uiState.value.planConfig ?: return
         planEditorFlow.value = PlanEditorState(
             isOpen = true,
-            start = planConfig.startDate,
-            end = planConfig.endDate,
+            start = plan.startDate,
+            end = plan.endDate,
         )
     }
 

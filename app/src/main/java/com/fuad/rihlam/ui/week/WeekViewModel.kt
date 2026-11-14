@@ -5,13 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.fuad.rihlam.data.local.dao.GoalDao
 import com.fuad.rihlam.data.local.dao.WeekGoalDao
 import com.fuad.rihlam.data.local.entity.WeekGoalEntity
-import com.fuad.rihlam.domain.PlanConfig
+import com.fuad.rihlam.data.preferences.PlanPreferences
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,55 +27,61 @@ data class WeekGoalDraft(
 class WeekViewModel(
     private val goalDao: GoalDao,
     private val weekGoalDao: WeekGoalDao,
-    private val planConfig: PlanConfig,
+    private val planPreferences: PlanPreferences,
 ) : ViewModel() {
 
     private val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
-    val currentWeek: Int = planConfig.weekNumber(today)
-
     private val draftFlow = MutableStateFlow<Map<String, WeekGoalDraft>>(emptyMap())
     private val isEditingFlow = MutableStateFlow(false)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<WeekUiState> = weekGoalDao
-        .observeUnmarkedCount((currentWeek - 1).coerceAtLeast(0))
-        .flatMapLatest { unmarkedCount ->
-            val isForced = unmarkedCount > 0
-            val displayWeek = if (isForced) currentWeek - 1 else currentWeek
+    val uiState: StateFlow<WeekUiState> = planPreferences.planFlow
+        .flatMapLatest { plan ->
+            if (plan == null) {
+                flowOf(WeekUiState(isLoading = false, needsSetup = true))
+            } else {
+                val currentWeek = plan.weekNumber(today)
+                weekGoalDao.observeUnmarkedCount((currentWeek - 1).coerceAtLeast(0))
+                    .flatMapLatest { unmarkedCount ->
+                        val isForced = unmarkedCount > 0
+                        val displayWeek = if (isForced) currentWeek - 1 else currentWeek
 
-            combine(
-                goalDao.observeAll(),
-                weekGoalDao.observeWeek(displayWeek),
-                draftFlow,
-                isEditingFlow,
-            ) { goals, weekGoals, drafts, editing ->
-                val weekByGoal = weekGoals.associateBy { it.goalId }
-                WeekUiState(
-                    displayedWeekNumber = displayWeek,
-                    currentWeekNumber = currentWeek,
-                    totalWeeks = planConfig.totalWeeks,
-                    isForced = isForced,
-                    forcedUnmarkedCount = unmarkedCount,
-                    isEditing = editing,
-                    goals = goals.map { g ->
-                        val entry = weekByGoal[g.id]
-                        val draft = drafts[g.id] ?: WeekGoalDraft()
-                        WeekGoalUi(
-                            goalId = g.id,
-                            name = g.name,
-                            description = g.description,
-                            tier = g.tier,
-                            outcome = entry?.outcome?.let { name ->
-                                runCatching { WeeklyOutcome.valueOf(name) }.getOrNull()
-                            },
-                            note = if (editing || entry == null) draft.note else entry.note,
-                            skipped = if (editing || entry == null) draft.skipped else entry.skipped,
-                            hasCommitment = entry != null,
-                        )
-                    },
-                    isCommitted = weekGoals.isNotEmpty(),
-                    isLoading = false,
-                )
+                        combine(
+                            goalDao.observeAll(),
+                            weekGoalDao.observeWeek(displayWeek),
+                            draftFlow,
+                            isEditingFlow,
+                        ) { goals, weekGoals, drafts, editing ->
+                            val weekByGoal = weekGoals.associateBy { it.goalId }
+                            WeekUiState(
+                                planConfig = plan,
+                                displayedWeekNumber = displayWeek,
+                                currentWeekNumber = currentWeek,
+                                totalWeeks = plan.totalWeeks,
+                                isForced = isForced,
+                                forcedUnmarkedCount = unmarkedCount,
+                                isEditing = editing,
+                                goals = goals.map { g ->
+                                    val entry = weekByGoal[g.id]
+                                    val draft = drafts[g.id] ?: WeekGoalDraft()
+                                    WeekGoalUi(
+                                        goalId = g.id,
+                                        name = g.name,
+                                        description = g.description,
+                                        tier = g.tier,
+                                        outcome = entry?.outcome?.let { n ->
+                                            runCatching { WeeklyOutcome.valueOf(n) }.getOrNull()
+                                        },
+                                        note = if (editing || entry == null) draft.note else entry.note,
+                                        skipped = if (editing || entry == null) draft.skipped else entry.skipped,
+                                        hasCommitment = entry != null,
+                                    )
+                                },
+                                isCommitted = weekGoals.isNotEmpty(),
+                                isLoading = false,
+                            )
+                        }
+                    }
             }
         }
         .stateIn(

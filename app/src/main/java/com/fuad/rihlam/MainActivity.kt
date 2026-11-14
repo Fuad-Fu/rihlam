@@ -83,8 +83,7 @@ class MainActivity : ComponentActivity() {
                         RihlamAppFull(
                             db = db,
                             planPrefs = planPrefs,
-                            planConfig = plan!!,
-                            onPlanChanged = ::restartApp,
+                            onPlanChanged = {}
                         )
                     }
                 }
@@ -105,7 +104,6 @@ class MainActivity : ComponentActivity() {
 private fun RihlamAppFull(
     db: RihlamDatabase,
     planPrefs: PlanPreferences,
-    planConfig: PlanConfig,
     onPlanChanged: () -> Unit,
 ) {
     val todayVm: TodayViewModel = viewModel(
@@ -115,17 +113,17 @@ private fun RihlamAppFull(
     )
     val weekVm: WeekViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { WeekViewModel(db.goalDao(), db.weekGoalDao(), planConfig) }
+            initializer { WeekViewModel(db.goalDao(), db.weekGoalDao(), planPrefs) }
         },
     )
     val goalVm: GoalViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { GoalViewModel(db.goalDao(), planPrefs, planConfig) }
+            initializer { GoalViewModel(db.goalDao(), planPrefs) }
         },
     )
     val progressVm: ProgressViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { ProgressViewModel(db.dayDao(), planConfig) }
+            initializer { ProgressViewModel(db.dayDao(), planPrefs) }
         },
     )
 

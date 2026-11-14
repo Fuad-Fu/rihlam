@@ -1,5 +1,7 @@
 package com.fuad.rihlam.ui.week
 
+import com.fuad.rihlam.domain.PlanConfig
+
 enum class WeeklyOutcome { Hit, Missed }
 
 data class WeekGoalUi(
@@ -14,6 +16,7 @@ data class WeekGoalUi(
 )
 
 data class WeekUiState(
+    val planConfig: PlanConfig? = null,
     val displayedWeekNumber: Int = 1,
     val currentWeekNumber: Int = 1,
     val totalWeeks: Int = 13,
@@ -22,6 +25,7 @@ data class WeekUiState(
     val isEditing: Boolean = false,
     val goals: List<WeekGoalUi> = emptyList(),
     val isCommitted: Boolean = false,
+    val needsSetup: Boolean = false,
     val isLoading: Boolean = true,
 ) {
     val activeGoals: List<WeekGoalUi>
