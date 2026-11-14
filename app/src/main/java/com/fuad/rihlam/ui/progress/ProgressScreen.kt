@@ -3,6 +3,7 @@ package com.fuad.rihlam.ui.progress
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -39,7 +42,8 @@ import com.fuad.rihlam.ui.theme.Shapes
 @Composable
 fun ProgressScreen(
     viewModel: ProgressViewModel,
-    modifier: Modifier = Modifier,
+    onNavigateToGoal: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -49,6 +53,12 @@ fun ProgressScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
+        if (state.needsSetup) {
+            Spacer(Modifier.height(RihlamSpacing.lg))
+            SetupNeededHint(onNavigateToGoal = onNavigateToGoal)
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+            return@Column
+        }
         Spacer(Modifier.height(RihlamSpacing.lg))
 
         Text(
@@ -117,6 +127,53 @@ fun ProgressScreen(
         }
 
         Spacer(Modifier.height(RihlamSpacing.xxl))
+    }
+}
+
+@Composable
+private fun SetupNeededHint(onNavigateToGoal: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(RihlamSpacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "No journey yet.",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(RihlamSpacing.xxs))
+            Text(
+                text = "Set your duration in the Goal tab, then come back.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(RihlamSpacing.md))
+            Box(
+                modifier = Modifier
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onNavigateToGoal)
+                    .padding(horizontal = RihlamSpacing.lg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Go to Goal tab",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.surface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
     }
 }
 

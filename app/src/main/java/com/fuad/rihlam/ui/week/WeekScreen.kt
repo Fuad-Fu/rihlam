@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -59,6 +60,13 @@ fun WeekScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
+
+        if (state.needsSetup) {
+            Spacer(Modifier.height(RihlamSpacing.lg))
+            SetupNeededHint(onNavigateToGoal = onNavigateToGoal)
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+            return@Column
+        }
 
         Text(
             text = when {
@@ -109,6 +117,52 @@ fun WeekScreen(
     }
 }
 
+@Composable
+private fun SetupNeededHint(onNavigateToGoal: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(RihlamSpacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "No journey yet.",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(RihlamSpacing.xxs))
+            Text(
+                text = "Set your duration in the Goal tab, then come back.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(RihlamSpacing.md))
+            Box(
+                modifier = Modifier
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onNavigateToGoal)
+                    .padding(horizontal = RihlamSpacing.lg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Go to Goal tab",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.surface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
 @Composable
 private fun NoGoalsHint(onNavigateToGoal: () -> Unit) {
     Surface(

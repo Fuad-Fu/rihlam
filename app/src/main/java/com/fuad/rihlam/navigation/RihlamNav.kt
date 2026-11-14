@@ -127,7 +127,12 @@ fun RihlamNav(
                         onPlanChanged = onPlanChanged,
                     )
                 }
-                entry<ProgressRoute> { ProgressScreen(viewModel = progressViewModel) }
+                entry<ProgressRoute> {
+                    ProgressScreen(
+                        viewModel = progressViewModel,
+                        onNavigateToGoal = { selectedTabName = Tab.Goal.name },
+                    )
+                }
             }
         )
     }
