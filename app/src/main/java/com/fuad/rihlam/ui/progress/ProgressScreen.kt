@@ -25,27 +25,30 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fuad.rihlam.ui.setup.NeedsPlanCard
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.theme.Shapes
+import androidx.compose.runtime.setValue
+import com.fuad.rihlam.ui.setup.DurationSetupSheet
 
 @Composable
 fun ProgressScreen(
     viewModel: ProgressViewModel,
-    onNavigateToGoal: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var durationSheetVisible by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -55,10 +58,11 @@ fun ProgressScreen(
     ) {
         if (state.needsSetup) {
             Spacer(Modifier.height(RihlamSpacing.lg))
-            SetupNeededHint(onNavigateToGoal = onNavigateToGoal)
+            NeedsPlanCard(onSetDuration = { durationSheetVisible = true })
             Spacer(Modifier.height(RihlamSpacing.xxl))
             return@Column
         }
+
         Spacer(Modifier.height(RihlamSpacing.lg))
 
         Text(
@@ -128,52 +132,15 @@ fun ProgressScreen(
 
         Spacer(Modifier.height(RihlamSpacing.xxl))
     }
-}
 
-@Composable
-private fun SetupNeededHint(onNavigateToGoal: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = Shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(RihlamSpacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "No journey yet.",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(Modifier.height(RihlamSpacing.xxs))
-            Text(
-                text = "Set your duration in the Goal tab, then come back.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(RihlamSpacing.md))
-            Box(
-                modifier = Modifier
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onNavigateToGoal)
-                    .padding(horizontal = RihlamSpacing.lg),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Go to Goal tab",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.surface,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
+    if (durationSheetVisible) {
+        DurationSetupSheet(
+            onSave = { start, end ->
+                viewModel.onSetupDuration(start, end)
+                durationSheetVisible = false
+            },
+            onSkip = { durationSheetVisible = false },
+        )
     }
 }
 

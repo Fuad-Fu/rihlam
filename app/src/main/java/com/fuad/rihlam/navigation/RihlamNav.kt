@@ -130,7 +130,6 @@ fun RihlamNav(
                 entry<ProgressRoute> {
                     ProgressScreen(
                         viewModel = progressViewModel,
-                        onNavigateToGoal = { selectedTabName = Tab.Goal.name },
                     )
                 }
             }

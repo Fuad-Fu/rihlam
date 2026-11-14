@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -106,6 +107,12 @@ class ProgressViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ProgressUiState(isLoading = true),
         )
+
+    fun onSetupDuration(start: LocalDate, end: LocalDate) {
+        viewModelScope.launch {
+            planPreferences.savePlan(start, end)
+        }
+    }
 
     private fun weightOf(a: DayActionEntity): Double = when (a.state) {
         "Done" -> 1.0

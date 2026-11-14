@@ -121,6 +121,14 @@ class GoalViewModel(
         }
     }
 
+    /** Called from DurationSetupInline when the user is setting the plan for the first time. */
+    fun onSetupDuration(start: LocalDate, end: LocalDate, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            planPreferences.savePlan(start, end)
+            onSuccess()
+        }
+    }
+
     fun onOpenPlanEditor() {
         val plan = uiState.value.planConfig ?: return
         planEditorFlow.value = PlanEditorState(

@@ -21,22 +21,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fuad.rihlam.ui.components.Squiggle
+import com.fuad.rihlam.ui.setup.DurationSetupSheet
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
-import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.theme.Shapes
 import kotlinx.datetime.LocalDate
 
@@ -69,7 +70,13 @@ fun GoalScreen(
             return@Column
         }
 
-        PlanCard(state = state, onClick = viewModel::onOpenPlanEditor)
+        if (state.planConfig == null) {
+            DurationSetupInline(
+                onSave = { s, e -> viewModel.onSetupDuration(s, e, {}) },
+            )
+        } else {
+            PlanCard(state = state, onClick = viewModel::onOpenPlanEditor)
+        }
 
         Spacer(Modifier.height(RihlamSpacing.lg))
 
@@ -139,9 +146,74 @@ fun GoalScreen(
 }
 
 @Composable
-private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
+private fun DurationSetupInline(
+    onSave: (LocalDate, LocalDate) -> Unit,
+) {
+    var showSheet by rememberSaveable { mutableStateOf(false) }
 
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(RihlamSpacing.md),
+        ) {
+            Text(
+                text = "THE JOURNEY",
+                style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            Spacer(Modifier.height(RihlamSpacing.sm))
+            Text(
+                text = "How long is it?",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(RihlamSpacing.xxs))
+            Text(
+                text = "A beginning, an end, and everything between.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(RihlamSpacing.md))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable { showSheet = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Set duration",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.surface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+
+    if (showSheet) {
+        DurationSetupSheet(
+            onSave = { s, e ->
+                onSave(s, e)
+                showSheet = false
+            },
+            onSkip = { showSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
     val green = MaterialTheme.colorScheme.primary
+    val plan = state.planConfig ?: return
 
     Surface(
         modifier = Modifier
@@ -196,7 +268,7 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                 verticalAlignment = Alignment.Bottom,
             ) {
                 Text(
-                    text = "${state.totalDays}",
+                    text = "${plan.totalDays}",
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -216,7 +288,7 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.width(RihlamSpacing.md))
                 Text(
-                    text = "${state.totalWeeks}",
+                    text = "${plan.totalWeeks}",
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -229,42 +301,39 @@ private fun PlanCard(state: GoalUiState, onClick: () -> Unit) {
                 )
             }
 
-            val plan = state.planConfig
-            if (plan != null) {
-                Spacer(Modifier.height(RihlamSpacing.sm))
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(MaterialTheme.colorScheme.outline),
+            Spacer(Modifier.height(RihlamSpacing.sm))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(MaterialTheme.colorScheme.outline),
+            )
+            Spacer(Modifier.height(RihlamSpacing.sm))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DateBlock(
+                    label = "FROM",
+                    date = formatShortDate(plan.startDate),
+                    alignment = Alignment.Start,
                 )
-                Spacer(Modifier.height(RihlamSpacing.sm))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    DateBlock(
-                        label = "FROM",
-                        date = formatShortDate(plan.startDate),
-                        alignment = Alignment.Start,
-                    )
-                    Text(
-                        text = "→",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    DateBlock(
-                        label = "TO",
-                        date = formatShortDate(plan.endDate),
-                        alignment = Alignment.End,
-                    )
-                }
+                Text(
+                    text = "→",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                DateBlock(
+                    label = "TO",
+                    date = formatShortDate(plan.endDate),
+                    alignment = Alignment.End,
+                )
             }
-
         }
     }
 }
+
 @Composable
 private fun DateBlock(
     label: String,
@@ -300,7 +369,7 @@ private fun GoalCard(goal: GoalUi, onClick: () -> Unit) {
         shape = Shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    )  {
+    ) {
         Column(Modifier.padding(RihlamSpacing.md)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -312,7 +381,6 @@ private fun GoalCard(goal: GoalUi, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.height(0.dp))
                 TierBadge(goal.tier)
             }
 
