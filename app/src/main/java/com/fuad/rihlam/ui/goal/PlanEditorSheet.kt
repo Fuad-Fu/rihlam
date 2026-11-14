@@ -10,13 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -35,14 +36,13 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
-import kotlin.math.roundToInt
+import kotlinx.datetime.todayIn
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,11 +58,12 @@ fun PlanEditorSheet(
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
 
-    val totalDays = if (startDate != null && endDate != null && endDate >= startDate) {
-        (startDate.daysUntil(endDate) + 1).toInt()
-    } else 0
+    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val todayMillis = today.toEpochMillis()
+
+    val valid = startDate != null && endDate != null && endDate >= startDate
+    val totalDays = if (valid) (startDate.daysUntil(endDate) + 1) else 0
     val totalWeeks = (totalDays + 6) / 7
-    val canSave = startDate != null && endDate != null && endDate >= startDate
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -75,7 +76,8 @@ fun PlanEditorSheet(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = 38.dp, height = 4.dp)
+                        .width(38.dp)
+                        .height(4.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
@@ -86,150 +88,148 @@ fun PlanEditorSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = RihlamSpacing.lg)
-                .padding(bottom = 24.dp),
+                .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "PLAN",
+                text = "DURATION",
                 style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
                 color = MaterialTheme.colorScheme.secondary,
             )
             Spacer(Modifier.height(RihlamSpacing.xs))
             Text(
-                text = "Set your dates",
+                text = "Adjust the journey",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-
-            Spacer(Modifier.height(RihlamSpacing.lg))
-
-            DateRow(
-                label = "START",
-                value = startDate,
-                onClick = { showStartPicker = true },
-            )
-            Spacer(Modifier.height(RihlamSpacing.sm))
-            DateRow(
-                label = "END",
-                value = endDate,
-                onClick = { showEndPicker = true },
-            )
-
-            Spacer(Modifier.height(RihlamSpacing.md))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = RihlamSpacing.sm, vertical = RihlamSpacing.xs),
-            ) {
-                Text(
-                    text = if (canSave) "$totalDays days · $totalWeeks weeks"
-                    else "End must be after start",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (canSave) MaterialTheme.colorScheme.onBackground
-                    else MaterialTheme.colorScheme.error,
-                )
-            }
-
-            Spacer(Modifier.height(RihlamSpacing.md))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (canSave) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                    )
-                    .then(if (canSave) Modifier.clickable(onClick = onSave) else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Save plan",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.surface,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
             Spacer(Modifier.height(RihlamSpacing.xs))
             Text(
-                text = "The app will restart to apply the new plan.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                text = "Change the beginning or the end.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(Modifier.height(RihlamSpacing.xl))
+
+            DateField(label = "START", value = startDate) { showStartPicker = true }
+            Spacer(Modifier.height(RihlamSpacing.sm))
+            DateField(label = "END", value = endDate) { showEndPicker = true }
+
+            if (valid) {
+                Spacer(Modifier.height(RihlamSpacing.md))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Text(
+                        text = "$totalDays",
+                        style = MaterialTheme.typography.displayMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(RihlamSpacing.xxs))
+                    Text(
+                        text = "days",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(Modifier.width(RihlamSpacing.md))
+                    Text(
+                        text = "or",
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 14.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(Modifier.width(RihlamSpacing.md))
+                    Text(
+                        text = "$totalWeeks",
+                        style = MaterialTheme.typography.displayMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(RihlamSpacing.xxs))
+                    Text(
+                        text = "weeks",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(RihlamSpacing.xl))
+
+            PrimaryButton(
+                text = "Save plan",
+                enabled = valid,
+                onClick = { if (valid) onSave() },
             )
         }
     }
 
-    if (showStartPicker && startDate != null) {
+    if (showStartPicker) {
+        val minStart = todayMillis
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = startDate?.toEpochMillis() ?: todayMillis,
+            selectableDates = remember(minStart) {
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis >= minStart
+                    override fun isSelectableYear(year: Int): Boolean =
+                        year >= today.year
+                }
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { showStartPicker = false },
             confirmButton = {
-                TextButton(onClick = { showStartPicker = false }) {
-                    Text("OK", color = MaterialTheme.colorScheme.primary)
-                }
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { onStartChange(it.toLocalDate()) }
+                    showStartPicker = false
+                }) { Text("OK", color = MaterialTheme.colorScheme.primary) }
             },
             dismissButton = {
                 TextButton(onClick = { showStartPicker = false }) {
                     Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-        ) {
-            val state = rememberDatePickerState(
-                initialSelectedDateMillis = startDate.toEpochMillis(),
-            )
-            DatePicker(state = state)
-            LaunchedPickerEffect(state) { millis ->
-                onStartChange(millis.toLocalDate())
-            }
-        }
+        ) { DatePicker(state = pickerState) }
     }
 
-    if (showEndPicker && endDate != null) {
+    if (showEndPicker) {
+        val minEnd = startDate?.toEpochMillis() ?: todayMillis
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = endDate?.toEpochMillis()
+                ?: startDate?.toEpochMillis()
+                ?: todayMillis,
+            selectableDates = remember(minEnd) {
+                object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis >= minEnd
+                    override fun isSelectableYear(year: Int): Boolean =
+                        year >= today.year
+                }
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { showEndPicker = false },
             confirmButton = {
-                TextButton(onClick = { showEndPicker = false }) {
-                    Text("OK", color = MaterialTheme.colorScheme.primary)
-                }
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { onEndChange(it.toLocalDate()) }
+                    showEndPicker = false
+                }) { Text("OK", color = MaterialTheme.colorScheme.primary) }
             },
             dismissButton = {
                 TextButton(onClick = { showEndPicker = false }) {
                     Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-        ) {
-            val state = rememberDatePickerState(
-                initialSelectedDateMillis = endDate.toEpochMillis(),
-            )
-            DatePicker(state = state)
-            LaunchedPickerEffect(state) { millis ->
-                onEndChange(millis.toLocalDate())
-            }
-        }
+        ) { DatePicker(state = pickerState) }
     }
 }
 
 @Composable
-private fun LaunchedPickerEffect(
-    state: androidx.compose.material3.DatePickerState,
-    onChange: (Long) -> Unit,
-) {
-    androidx.compose.runtime.LaunchedEffect(state.selectedDateMillis) {
-        state.selectedDateMillis?.let(onChange)
-    }
-}
-
-@Composable
-private fun DateRow(
-    label: String,
-    value: LocalDate?,
-    onClick: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
+private fun DateField(label: String, value: LocalDate?, onClick: () -> Unit) {
+    Column {
         Text(
             text = label,
             style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.11.em),
@@ -239,7 +239,7 @@ private fun DateRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(52.dp)
                 .clip(RoundedCornerShape(9.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable(onClick = onClick)
@@ -247,22 +247,48 @@ private fun DateRow(
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
-                text = value?.toString() ?: "Select date",
-                style = MaterialTheme.typography.bodyLarge,
+                text = value?.let { formatDate(it) } ?: "Select date",
+                style = MaterialTheme.typography.titleMedium,
                 color = if (value != null) MaterialTheme.colorScheme.onBackground
-                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
             )
         }
     }
 }
 
-private fun LocalDate.toEpochMillis(): Long {
-    val zone = TimeZone.UTC
-    return this.atStartOfDayIn(zone).toEpochMilliseconds()
+@Composable
+private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (enabled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+            )
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.surface,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
 }
 
-private fun Long.toLocalDate(): LocalDate {
-    return Instant.fromEpochMilliseconds(this)
-        .toLocalDateTime(TimeZone.UTC)
-        .date
+private fun formatDate(date: LocalDate): String {
+    val months = arrayOf(
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    )
+    return "${months[date.month.ordinal]} ${date.dayOfMonth}, ${date.year}"
 }
+
+private fun LocalDate.toEpochMillis(): Long =
+    atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+
+private fun Long.toLocalDate(): LocalDate =
+    Instant.fromEpochMilliseconds(this).toLocalDateTime(TimeZone.UTC).date
