@@ -48,6 +48,7 @@ fun GoalScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showDurationSheet by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -70,15 +71,10 @@ fun GoalScreen(
             return@Column
         }
 
-        if (state.planConfig == null) {
-            DurationSetupInline(
-                onSave = { s, e -> viewModel.onSetupDuration(s, e, {}) },
-            )
-        } else {
+        if (state.planConfig != null) {
             PlanCard(state = state, onClick = viewModel::onOpenPlanEditor)
+            Spacer(Modifier.height(RihlamSpacing.lg))
         }
-
-        Spacer(Modifier.height(RihlamSpacing.lg))
 
         Text(
             text = "YOUR GOALS",
@@ -104,7 +100,13 @@ fun GoalScreen(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.primary)
-                .clickable(onClick = viewModel::onStartCreate)
+                .clickable {
+                    if (state.planConfig == null) {
+                        showDurationSheet = true
+                    } else {
+                        viewModel.onStartCreate()
+                    }
+                }
                 .height(48.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -143,69 +145,14 @@ fun GoalScreen(
             onDismiss = viewModel::onDismissPlanEditor,
         )
     }
-}
 
-@Composable
-private fun DurationSetupInline(
-    onSave: (LocalDate, LocalDate) -> Unit,
-) {
-    var showSheet by rememberSaveable { mutableStateOf(false) }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = Shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(RihlamSpacing.md),
-        ) {
-            Text(
-                text = "THE JOURNEY",
-                style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
-                color = MaterialTheme.colorScheme.secondary,
-            )
-            Spacer(Modifier.height(RihlamSpacing.sm))
-            Text(
-                text = "How long is it?",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Spacer(Modifier.height(RihlamSpacing.xxs))
-            Text(
-                text = "A beginning, an end, and everything between.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(RihlamSpacing.md))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable { showSheet = true },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Set duration",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.surface,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-    }
-
-    if (showSheet) {
+    if (showDurationSheet) {
         DurationSetupSheet(
-            onSave = { s, e ->
-                onSave(s, e)
-                showSheet = false
+            onSave = { start, end ->
+                viewModel.onSetupDuration(start, end, {})
+                showDurationSheet = false
             },
-            onSkip = { showSheet = false },
+            onSkip = { showDurationSheet = false },
         )
     }
 }
