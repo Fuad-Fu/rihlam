@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
                                 onSave = { start, end ->
                                     scope.launch { planPrefs.savePlan(start, end) }
                                 },
+                                onSkip = { /* Phase 4 will handle — see below */ },
                             )
                         }
                     }
@@ -107,10 +108,9 @@ private fun RihlamAppFull(
     onPlanChanged: () -> Unit,
 ) {
     val todayVm: TodayViewModel = viewModel(
-        factory = viewModelFactory {
-            initializer { TodayViewModel(db.dayDao()) }
-        },
+        factory = viewModelFactory { initializer { TodayViewModel(db.dayDao(), planPrefs) } },
     )
+
     val weekVm: WeekViewModel = viewModel(
         factory = viewModelFactory {
             initializer { WeekViewModel(db.goalDao(), db.weekGoalDao(), planPrefs) }

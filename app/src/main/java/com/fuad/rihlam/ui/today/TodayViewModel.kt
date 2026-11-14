@@ -2,9 +2,10 @@ package com.fuad.rihlam.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.fuad.rihlam.data.local.entity.DayActionEntity
 import com.fuad.rihlam.data.local.dao.DayDao
+import com.fuad.rihlam.data.local.entity.DayActionEntity
 import com.fuad.rihlam.data.local.entity.DayEntity
+import com.fuad.rihlam.data.preferences.PlanPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,7 @@ import kotlinx.datetime.todayIn
 
 class TodayViewModel(
     private val dayDao: DayDao,
+    private val planPreferences: PlanPreferences,
 ) : ViewModel() {
 
     private val today: LocalDate = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -26,16 +28,23 @@ class TodayViewModel(
         dayDao.observeDay(today),
         dayDao.observeActions(today),
         expandedFlow,
-    ) { day, actions, expanded ->
-        TodayUiState(
-            actions = actions
-                .map { it.toUi() }
-                .sortedBy { parseActionTime(it.time)?.toSecondOfDay() ?: Int.MAX_VALUE },
-            isRestDay = day?.isRestDay ?: false,
-            reflection = day?.reflection ?: "",
-            actionsExpanded = expanded,
-            isLoading = false,
-        )
+        planPreferences.planFlow,
+    ) { day, actions, expanded, plan ->
+        if (plan == null) {
+            TodayUiState(
+                planConfig = null,
+                isLoading = false,
+            )
+        } else {
+            TodayUiState(
+                planConfig = plan,
+                actions = actions.map { it.toUi() },
+                isRestDay = day?.isRestDay ?: false,
+                reflection = day?.reflection ?: "",
+                actionsExpanded = expanded,
+                isLoading = false,
+            )
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -60,9 +69,7 @@ class TodayViewModel(
     }
 
     fun onActionDelete(id: String) {
-        viewModelScope.launch {
-            dayDao.deleteAction(id)
-        }
+        viewModelScope.launch { dayDao.deleteAction(id) }
     }
 
     fun onActionAdd(text: String, time: String) {
@@ -116,6 +123,12 @@ class TodayViewModel(
     fun onActionsAddFocus() {
         expandedFlow.value = false
     }
+
+    fun onSetupDuration(start: LocalDate, end: LocalDate) {
+        viewModelScope.launch {
+            planPreferences.savePlan(start, end)
+        }
+    }
 }
 
 private fun DayActionEntity.toUi() = ActionUi(
@@ -125,5 +138,3 @@ private fun DayActionEntity.toUi() = ActionUi(
     state = state?.let { runCatching { ActionState.valueOf(it) }.getOrNull() },
     sortOrder = sortOrder,
 )
-
-

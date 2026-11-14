@@ -1,5 +1,7 @@
 package com.fuad.rihlam.ui.today
 
+import com.fuad.rihlam.domain.PlanConfig
+
 enum class ActionState { Done, Minimum, Missed }
 
 data class ActionUi(
@@ -11,12 +13,14 @@ data class ActionUi(
 )
 
 data class TodayUiState(
+    val planConfig: PlanConfig? = null,
     val actions: List<ActionUi> = emptyList(),
     val isRestDay: Boolean = false,
     val reflection: String = "",
     val actionsExpanded: Boolean = false,
     val isLoading: Boolean = true,
 ) {
+    val hasPlan: Boolean get() = planConfig != null
     val markedCount: Int get() = actions.count { it.state != null }
     val totalActions: Int get() = actions.size
 
