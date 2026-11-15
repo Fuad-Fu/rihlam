@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +49,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.setup.DurationSetupSheet
@@ -106,24 +109,16 @@ fun ProgressScreen(
             Spacer(Modifier.height(RihlamSpacing.xxl))
 
             Text(
-                text = "SO FAR",
-                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(Modifier.height(RihlamSpacing.sm))
-
-            StatsCard(state)
-
-            Spacer(Modifier.height(RihlamSpacing.xxl))
-
-            Text(
                 text = "THE JOURNEY",
                 style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             Spacer(Modifier.height(RihlamSpacing.sm))
+
+            Stats(state)
+
+            Spacer(Modifier.height(RihlamSpacing.xl))
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -142,6 +137,16 @@ fun ProgressScreen(
                     HeatmapLegend()
                 }
             }
+
+            Spacer(Modifier.height(50.dp))
+
+            Text(
+                text = "Keep Going & Be Patient!",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8F),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
+            )
 
             Spacer(Modifier.height(RihlamSpacing.xxl))
         }
@@ -201,7 +206,7 @@ private fun JourneyProgressCard(current: Int, total: Int) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "THE JOURNEY",
+                text = "WHERE YOU ARE",
                 style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -300,51 +305,45 @@ private fun JourneyProgressCard(current: Int, total: Int) {
 
 
 @Composable
-private fun StatsCard(state: ProgressUiState) {
-    Surface(
+private fun Stats(state: ProgressUiState) {
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val error = MaterialTheme.colorScheme.error
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        shape = Shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.Top,
     ) {
-        Row(
-            modifier = Modifier.padding(vertical = RihlamSpacing.md),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            StatCell("Full", state.fullDays, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-            StatCell("Partial", state.partialDays, MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-            StatCell("Missed", state.missedDays, MaterialTheme.colorScheme.error, Modifier.weight(1f))
-            StatCell("Rest", state.restDays, MaterialTheme.colorScheme.secondary, Modifier.weight(1f))
-            StatCell("Empty", state.emptyDays, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.weight(1f))
-        }
+        StatItem("Full Hit", state.fullDays, primary)
+        StatItem("Partial", state.partialDays, secondary)
+        StatItem("Missed", state.missedDays, error)
+        StatItem("Rest", state.restDays, secondary.copy(alpha = 0.7f))
+        StatItem("Empty", state.emptyDays, muted.copy(alpha = 0.7f))
     }
 }
 
 @Composable
-private fun StatCell(
+private fun StatItem(
     label: String,
     value: Int,
     color: Color,
-    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value.toString(),
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 25.sp),
             color = color,
         )
         Spacer(Modifier.height(2.dp))
         Text(
             text = label.uppercase(),
             style = Mono.copy(fontSize = 9.sp, letterSpacing = 0.06.em),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
         )
     }
 }
-
 @Composable
 private fun Heatmap(cells: List<DayCell>, onDayClick: (LocalDate, Int) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
