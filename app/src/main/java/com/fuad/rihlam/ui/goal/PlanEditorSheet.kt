@@ -49,20 +49,18 @@ import kotlinx.datetime.todayIn
 fun PlanEditorSheet(
     startDate: LocalDate?,
     endDate: LocalDate?,
-    onStartChange: (LocalDate) -> Unit,
     onEndChange: (LocalDate) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
 
     val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
     val todayMillis = today.toEpochMillis()
 
     val valid = startDate != null && endDate != null && endDate >= startDate
-    val totalDays = if (valid) (startDate.daysUntil(endDate) + 1) else 0
+    val totalDays = if (valid) (startDate!!.daysUntil(endDate!!) + 1).toInt() else 0
     val totalWeeks = (totalDays + 6) / 7
 
     ModalBottomSheet(
@@ -103,16 +101,72 @@ fun PlanEditorSheet(
             )
             Spacer(Modifier.height(RihlamSpacing.xs))
             Text(
-                text = "Change the beginning or the end.",
+                text = "The end can move. The beginning is set.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             Spacer(Modifier.height(RihlamSpacing.xl))
 
-            DateField(label = "START", value = startDate) { showStartPicker = true }
+            Column {
+                Text(
+                    text = "START",
+                    style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.11.em),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(RihlamSpacing.xxs))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = RihlamSpacing.sm),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = startDate?.let { formatDate(it) } ?: "—",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(RihlamSpacing.xs))
+                        Text(
+                            text = "LOCKED",
+                            style = Mono.copy(fontSize = 9.sp, letterSpacing = 0.08.em),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        )
+                    }
+                }
+            }
+
             Spacer(Modifier.height(RihlamSpacing.sm))
-            DateField(label = "END", value = endDate) { showEndPicker = true }
+
+            Column {
+                Text(
+                    text = "END",
+                    style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.11.em),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(RihlamSpacing.xxs))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { showEndPicker = true }
+                        .padding(horizontal = RihlamSpacing.sm),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        text = endDate?.let { formatDate(it) } ?: "Select date",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (endDate != null) MaterialTheme.colorScheme.onBackground
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    )
+                }
+            }
 
             if (valid) {
                 Spacer(Modifier.height(RihlamSpacing.md))
@@ -159,40 +213,11 @@ fun PlanEditorSheet(
             Spacer(Modifier.height(RihlamSpacing.xl))
 
             PrimaryButton(
-                text = "Save plan",
+                text = "Save changes",
                 enabled = valid,
                 onClick = { if (valid) onSave() },
             )
         }
-    }
-
-    if (showStartPicker) {
-        val minStart = todayMillis
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = startDate?.toEpochMillis() ?: todayMillis,
-            selectableDates = remember(minStart) {
-                object : SelectableDates {
-                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                        utcTimeMillis >= minStart
-                    override fun isSelectableYear(year: Int): Boolean =
-                        year >= today.year
-                }
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = { showStartPicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { onStartChange(it.toLocalDate()) }
-                    showStartPicker = false
-                }) { Text("OK", color = MaterialTheme.colorScheme.primary) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showStartPicker = false }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-        ) { DatePicker(state = pickerState) }
     }
 
     if (showEndPicker) {
@@ -205,8 +230,6 @@ fun PlanEditorSheet(
                 object : SelectableDates {
                     override fun isSelectableDate(utcTimeMillis: Long): Boolean =
                         utcTimeMillis >= minEnd
-                    override fun isSelectableYear(year: Int): Boolean =
-                        year >= today.year
                 }
             },
         )
@@ -224,35 +247,6 @@ fun PlanEditorSheet(
                 }
             },
         ) { DatePicker(state = pickerState) }
-    }
-}
-
-@Composable
-private fun DateField(label: String, value: LocalDate?, onClick: () -> Unit) {
-    Column {
-        Text(
-            text = label,
-            style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.11.em),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(RihlamSpacing.xxs))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(onClick = onClick)
-                .padding(horizontal = RihlamSpacing.sm),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(
-                text = value?.let { formatDate(it) } ?: "Select date",
-                style = MaterialTheme.typography.titleMedium,
-                color = if (value != null) MaterialTheme.colorScheme.onBackground
-                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-            )
-        }
     }
 }
 

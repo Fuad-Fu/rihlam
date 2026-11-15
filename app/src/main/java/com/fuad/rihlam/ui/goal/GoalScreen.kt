@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,10 +46,12 @@ import kotlinx.datetime.LocalDate
 fun GoalScreen(
     viewModel: GoalViewModel,
     onPlanChanged: () -> Unit,
+    onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDurationSheet by rememberSaveable { mutableStateOf(false) }
+    var showResetDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -122,6 +125,24 @@ fun GoalScreen(
                 )
             }
 
+            if (state.planConfig != null) {
+                Spacer(Modifier.height(RihlamSpacing.lg))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { showResetDialog = true }
+                        .height(44.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Reset journey",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+
             Spacer(Modifier.height(RihlamSpacing.xxl))
         }
     }
@@ -138,11 +159,10 @@ fun GoalScreen(
         )
     }
 
-    if (state.isPlanEditorOpen) {
+    if (state.isPlanEditorOpen && state.planConfig != null) {
         PlanEditorSheet(
             startDate = state.planDraftStart,
             endDate = state.planDraftEnd,
-            onStartChange = viewModel::onPlanStartChange,
             onEndChange = viewModel::onPlanEndChange,
             onSave = {
                 viewModel.onSavePlan(onSuccess = onPlanChanged)
@@ -158,6 +178,40 @@ fun GoalScreen(
                 showDurationSheet = false
             },
             onSkip = { showDurationSheet = false },
+        )
+    }
+
+    if (showResetDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = {
+                Text(
+                    text = "Reset journey?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            },
+            text = {
+                Text(
+                    text = "This will delete your plan dates, all goals, every daily record, and every weekly commitment. This cannot be undone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showResetDialog = false
+                    onReset()
+                }) {
+                    Text("Reset", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
         )
     }
 }

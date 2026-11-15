@@ -32,6 +32,10 @@ class PlanPreferences private constructor(private val context: Context) {
         context.planDataStore.edit { it[FIRST_LAUNCH_COMPLETE] = true }
     }
 
+    suspend fun clearAll() {
+        context.planDataStore.edit { it.clear() }
+    }
+
     suspend fun savePlan(start: LocalDate, end: LocalDate) {
         context.planDataStore.edit { prefs ->
             prefs[START_DATE] = start.toString()

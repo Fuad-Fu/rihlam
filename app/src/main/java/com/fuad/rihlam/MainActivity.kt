@@ -1,5 +1,6 @@
 package com.fuad.rihlam
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -69,6 +71,7 @@ class MainActivity : ComponentActivity() {
                         db = db,
                         planPrefs = planPrefs,
                         onPlanChanged = {},
+                        onReset = ::performReset,
                     )
 
                     if (!firstLaunchComplete) {
@@ -99,6 +102,25 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun restartApp() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        startActivity(intent)
+        finish()
+    }
+
+    private fun performReset() {
+        val db = RihlamDatabase.get(applicationContext)
+        val planPrefs = PlanPreferences.get(applicationContext)
+        lifecycleScope.launch {
+            db.goalDao().clearAll()
+            db.dayDao().clearAllDays()
+            planPrefs.clearAll()
+            restartApp()
+        }
+    }
 }
 
 @Composable
@@ -106,6 +128,7 @@ private fun RihlamAppFull(
     db: RihlamDatabase,
     planPrefs: PlanPreferences,
     onPlanChanged: () -> Unit,
+    onReset: () -> Unit,
 ) {
     val todayVm: TodayViewModel = viewModel(
         factory = viewModelFactory {
@@ -134,5 +157,6 @@ private fun RihlamAppFull(
         goalViewModel = goalVm,
         progressViewModel = progressVm,
         onPlanChanged = onPlanChanged,
+        onReset = onReset,
     )
 }

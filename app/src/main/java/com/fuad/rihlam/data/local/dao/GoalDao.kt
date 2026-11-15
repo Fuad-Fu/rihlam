@@ -23,4 +23,7 @@ interface GoalDao {
 
     @Query("DELETE FROM goals WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("DELETE FROM goals")
+    suspend fun clearAll()
 }

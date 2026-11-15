@@ -44,4 +44,7 @@ interface DayDao {
 
     @Query("SELECT * FROM day_actions")
     fun observeAllActions(): Flow<List<DayActionEntity>>
+
+    @Query("DELETE FROM days")
+    suspend fun clearAllDays()
 }
