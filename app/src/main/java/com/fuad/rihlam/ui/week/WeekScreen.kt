@@ -57,7 +57,6 @@ fun WeekScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
 
@@ -77,36 +76,42 @@ fun WeekScreen(
 
         Spacer(Modifier.height(RihlamSpacing.xl))
 
-        when {
-            state.isLoading -> Unit
-            state.goals.isEmpty() -> NoGoalsHint(onNavigateToGoal = onNavigateToGoal)
-            state.isEditing -> SetupMode(
-                state = state,
-                onSkipToggle = viewModel::onSkipToggle,
-                onNoteChange = viewModel::onNoteChange,
-                onCommit = viewModel::onCommitWeek,
-                onCancel = viewModel::onCancelEdit,
-            )
-            state.isForced -> ForcedMode(
-                state = state,
-                onOutcomeCycle = viewModel::onOutcomeCycle,
-                onEnterEditMode = viewModel::onEnterEditMode,
-            )
-            state.isCommitted -> CheckMode(
-                state = state,
-                onOutcomeCycle = viewModel::onOutcomeCycle,
-                onEditClick = viewModel::onEnterEditMode,
-            )
-            else -> SetupMode(
-                state = state,
-                onSkipToggle = viewModel::onSkipToggle,
-                onNoteChange = viewModel::onNoteChange,
-                onCommit = viewModel::onCommitWeek,
-                onCancel = {},
-            )
-        }
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            when {
+                state.isLoading -> Unit
+                state.goals.isEmpty() -> NoGoalsHint(onNavigateToGoal = onNavigateToGoal)
+                state.isEditing -> SetupMode(
+                    state = state,
+                    onSkipToggle = viewModel::onSkipToggle,
+                    onNoteChange = viewModel::onNoteChange,
+                    onCommit = viewModel::onCommitWeek,
+                    onCancel = viewModel::onCancelEdit,
+                )
+                state.isForced -> ForcedMode(
+                    state = state,
+                    onOutcomeCycle = viewModel::onOutcomeCycle,
+                    onEnterEditMode = viewModel::onEnterEditMode,
+                )
+                state.isCommitted -> CheckMode(
+                    state = state,
+                    onOutcomeCycle = viewModel::onOutcomeCycle,
+                    onEditClick = viewModel::onEnterEditMode,
+                )
+                else -> SetupMode(
+                    state = state,
+                    onSkipToggle = viewModel::onSkipToggle,
+                    onNoteChange = viewModel::onNoteChange,
+                    onCommit = viewModel::onCommitWeek,
+                    onCancel = {},
+                )
+            }
 
-        Spacer(Modifier.height(RihlamSpacing.xxl))
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+        }
     }
 }
 @Composable

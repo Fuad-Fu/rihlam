@@ -53,7 +53,6 @@ fun GoalScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
         Text(
@@ -67,58 +66,64 @@ fun GoalScreen(
 
         Spacer(Modifier.height(RihlamSpacing.xl))
 
-        if (state.isLoading) {
-            return@Column
-        }
-
-        if (state.planConfig != null) {
-            PlanCard(state = state, onClick = viewModel::onOpenPlanEditor)
-            Spacer(Modifier.height(RihlamSpacing.lg))
-        }
-
-        Text(
-            text = "YOUR GOALS",
-            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(Modifier.height(RihlamSpacing.sm))
-
-        if (state.goals.isEmpty()) {
-            EmptyGoalsHint()
-        } else {
-            state.goals.forEach { goal ->
-                GoalCard(goal = goal, onClick = { viewModel.onStartEdit(goal.id) })
-                Spacer(Modifier.height(RihlamSpacing.sm))
-            }
-        }
-
-        Spacer(Modifier.height(RihlamSpacing.xs))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.primary)
-                .clickable {
-                    if (state.planConfig == null) {
-                        showDurationSheet = true
-                    } else {
-                        viewModel.onStartCreate()
-                    }
-                }
-                .height(48.dp),
-            contentAlignment = Alignment.Center,
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
         ) {
-            Text(
-                text = "Add goal",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.surface,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+            if (state.isLoading) {
+                return@Column
+            }
 
-        Spacer(Modifier.height(RihlamSpacing.xxl))
+            if (state.planConfig != null) {
+                PlanCard(state = state, onClick = viewModel::onOpenPlanEditor)
+                Spacer(Modifier.height(RihlamSpacing.lg))
+            }
+
+            Text(
+                text = "YOUR GOALS",
+                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(Modifier.height(RihlamSpacing.sm))
+
+            if (state.goals.isEmpty()) {
+                EmptyGoalsHint()
+            } else {
+                state.goals.forEach { goal ->
+                    GoalCard(goal = goal, onClick = { viewModel.onStartEdit(goal.id) })
+                    Spacer(Modifier.height(RihlamSpacing.sm))
+                }
+            }
+
+            Spacer(Modifier.height(RihlamSpacing.xs))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable {
+                        if (state.planConfig == null) {
+                            showDurationSheet = true
+                        } else {
+                            viewModel.onStartCreate()
+                        }
+                    }
+                    .height(48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Add goal",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.surface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+        }
     }
 
     if (state.draft != null) {

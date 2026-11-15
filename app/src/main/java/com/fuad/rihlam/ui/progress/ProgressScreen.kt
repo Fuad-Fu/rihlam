@@ -63,7 +63,6 @@ fun ProgressScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = RihlamSpacing.lg),
     ) {
 
@@ -78,62 +77,69 @@ fun ProgressScreen(
 
         Spacer(Modifier.height(RihlamSpacing.xl))
 
-        if (state.needsSetup) {
-            Spacer(Modifier.height(RihlamSpacing.lg))
-            NeedsPlanCard(onSetDuration = { durationSheetVisible = true })
-            Spacer(Modifier.height(RihlamSpacing.xxl))
-            return@Column
-        }
-
-        if (state.isLoading) {
-            return@Column
-        }
-
-        JourneyProgressCard(
-            current = state.currentDay,
-            total = state.totalDays,
-        )
-
-        Spacer(Modifier.height(RihlamSpacing.xxl))
-
-        Text(
-            text = "SO FAR",
-            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(Modifier.height(RihlamSpacing.sm))
-
-        StatsCard(state)
-
-        Spacer(Modifier.height(RihlamSpacing.xxl))
-
-        Text(
-            text = "THE JOURNEY",
-            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(Modifier.height(RihlamSpacing.sm))
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = Shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
         ) {
-            Column(Modifier.padding(RihlamSpacing.md)) {
-                Heatmap(
-                    cells = state.cells,
-                )
 
-                Spacer(Modifier.height(RihlamSpacing.sm))
-
-                HeatmapLegend()
+            if (state.needsSetup) {
+                Spacer(Modifier.height(RihlamSpacing.lg))
+                NeedsPlanCard(onSetDuration = { durationSheetVisible = true })
+                Spacer(Modifier.height(RihlamSpacing.xxl))
+                return@Column
             }
-        }
 
-        Spacer(Modifier.height(RihlamSpacing.xxl))
+            if (state.isLoading) {
+                return@Column
+            }
+
+            JourneyProgressCard(
+                current = state.currentDay,
+                total = state.totalDays,
+            )
+
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+
+            Text(
+                text = "SO FAR",
+                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(Modifier.height(RihlamSpacing.sm))
+
+            StatsCard(state)
+
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+
+            Text(
+                text = "THE JOURNEY",
+                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(Modifier.height(RihlamSpacing.sm))
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = Shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                Column(Modifier.padding(RihlamSpacing.md)) {
+                    Heatmap(
+                        cells = state.cells,
+                    )
+
+                    Spacer(Modifier.height(RihlamSpacing.sm))
+
+                    HeatmapLegend()
+                }
+            }
+
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+        }
     }
 
     if (durationSheetVisible) {
