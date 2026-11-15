@@ -7,7 +7,10 @@ import com.fuad.rihlam.data.local.entity.DayActionEntity
 import com.fuad.rihlam.data.local.entity.DayEntity
 import com.fuad.rihlam.data.preferences.PlanPreferences
 import com.fuad.rihlam.domain.PlanConfig
+import com.fuad.rihlam.ui.today.ActionState
+import com.fuad.rihlam.ui.today.parseActionTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -107,6 +110,58 @@ class ProgressViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ProgressUiState(isLoading = true),
         )
+
+    private data class SelectedDay(val date: LocalDate, val dayNumber: Int)
+
+    private val selectedDayFlow = MutableStateFlow<SelectedDay?>(null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val selectedDay: StateFlow<DayDetailUi?> = selectedDayFlow
+        .flatMapLatest { selected ->
+            if (selected == null) {
+                flowOf(null)
+            } else {
+                combine(
+                    dayDao.observeDay(selected.date),
+                    dayDao.observeActions(selected.date),
+                ) { day, actions ->
+                    val sortedActions = actions.sortedBy {
+                        parseActionTime(it.time)?.toSecondOfDay() ?: Int.MAX_VALUE
+                    }
+                    DayDetailUi(
+                        date = selected.date,
+                        dayNumber = selected.dayNumber,
+                        isRestDay = day?.isRestDay ?: false,
+                        reflection = day?.reflection ?: "",
+                        actions = sortedActions.map { a ->
+                            DayActionDetailUi(
+                                id = a.id,
+                                text = a.text,
+                                time = a.time,
+                                state = a.state?.let { n ->
+                                    runCatching { ActionState.valueOf(n) }.getOrNull()
+                                },
+                            )
+                        },
+                        markedCount = actions.count { it.state != null },
+                        totalActions = actions.size,
+                    )
+                }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null,
+        )
+
+    fun onDayClick(date: LocalDate, dayNumber: Int) {
+        selectedDayFlow.value = SelectedDay(date, dayNumber)
+    }
+
+    fun onDayDetailDismiss() {
+        selectedDayFlow.value = null
+    }
 
     fun onSetupDuration(start: LocalDate, end: LocalDate) {
         viewModelScope.launch {

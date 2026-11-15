@@ -3,6 +3,7 @@ package com.fuad.rihlam.ui.progress
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.setup.DurationSetupSheet
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlin.math.floor
 
@@ -59,6 +61,8 @@ fun ProgressScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var durationSheetVisible by rememberSaveable { mutableStateOf(false) }
+
+    val selectedDay by viewModel.selectedDay.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -130,6 +134,7 @@ fun ProgressScreen(
                 Column(Modifier.padding(RihlamSpacing.md)) {
                     Heatmap(
                         cells = state.cells,
+                        onDayClick = viewModel::onDayClick,
                     )
 
                     Spacer(Modifier.height(RihlamSpacing.sm))
@@ -149,6 +154,14 @@ fun ProgressScreen(
                 durationSheetVisible = false
             },
             onSkip = { durationSheetVisible = false },
+        )
+    }
+
+    val dayDetail = selectedDay
+    if (dayDetail != null) {
+        DayDetailSheet(
+            detail = dayDetail,
+            onDismiss = viewModel::onDayDetailDismiss,
         )
     }
 }
@@ -333,7 +346,7 @@ private fun StatCell(
 }
 
 @Composable
-private fun Heatmap(cells: List<DayCell>) {
+private fun Heatmap(cells: List<DayCell>, onDayClick: (LocalDate, Int) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
     val cellShape = RoundedCornerShape(3.dp)
     val cellSize = 25.dp
@@ -374,6 +387,7 @@ private fun Heatmap(cells: List<DayCell>) {
                     cellSize = cellSize,
                     gap = gap,
                     labelWidth = labelWidth,
+                    onDayClick = onDayClick
                 )
             }
 
@@ -419,6 +433,7 @@ private fun HeatmapPage(
     cellSize: Dp,
     gap: Dp,
     labelWidth: Dp,
+    onDayClick: (LocalDate, Int) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
         // Weekday labels column
@@ -476,6 +491,9 @@ private fun HeatmapPage(
                                     primary = primary,
                                     cellShape = cellShape,
                                     modifier = Modifier.size(cellSize),
+                                    onClick = if (!cell.isFuture) {
+                                        { onDayClick(cell.date, cell.dayNumber)}
+                                    } else null,
                                 )
                             }
                             isGhostColumn || isTrailingCell -> {
@@ -503,6 +521,7 @@ private fun HeatCell(
     primary: Color,
     cellShape: RoundedCornerShape,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val bg = when {
         cell.isFuture -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
@@ -527,7 +546,8 @@ private fun HeatCell(
             .aspectRatio(1f)
             .clip(cellShape)
             .background(bg)
-            .then(borderMod),
+            .then(borderMod)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     )
 }
 

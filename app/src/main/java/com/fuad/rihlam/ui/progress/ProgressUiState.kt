@@ -1,5 +1,6 @@
 package com.fuad.rihlam.ui.progress
 
+import com.fuad.rihlam.ui.today.ActionState
 import kotlinx.datetime.LocalDate
 
 data class DayCell(
@@ -25,4 +26,22 @@ data class ProgressUiState(
     val emptyDays: Int = 0,
     val cells: List<DayCell> = emptyList(),
     val isLoading: Boolean = true,
+)
+
+
+data class DayActionDetailUi(
+    val id: String,
+    val text: String,
+    val time: String,
+    val state: ActionState?,
+)
+
+data class DayDetailUi(
+    val date: LocalDate,
+    val dayNumber: Int,
+    val isRestDay: Boolean,
+    val reflection: String,
+    val actions: List<DayActionDetailUi>,
+    val markedCount: Int,
+    val totalActions: Int,
 )
