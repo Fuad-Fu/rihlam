@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,8 +44,13 @@ import com.fuad.rihlam.ui.theme.Shapes
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.setup.DurationSetupSheet
+import kotlinx.datetime.isoDayNumber
+import kotlin.math.floor
 
 @Composable
 fun ProgressScreen(
@@ -117,7 +125,6 @@ fun ProgressScreen(
             Column(Modifier.padding(RihlamSpacing.md)) {
                 Heatmap(
                     cells = state.cells,
-                    totalWeeks = state.totalWeeks,
                 )
 
                 Spacer(Modifier.height(RihlamSpacing.sm))
@@ -320,45 +327,163 @@ private fun StatCell(
 }
 
 @Composable
-private fun Heatmap(cells: List<DayCell>, totalWeeks: Int) {
+private fun Heatmap(cells: List<DayCell>) {
     val primary = MaterialTheme.colorScheme.primary
     val cellShape = RoundedCornerShape(3.dp)
+    val cellSize = 25.dp
+    val gap = 3.dp
+    val labelWidth = 22.dp
 
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        // Week number labels above columns
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (col in 0 until totalWeeks) {
-                val showLabel = totalWeeks <= 16 || (col + 1) % 2 == 1
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
+    val weekDayLabels = weekDayLabelsFor(cells.firstOrNull()?.date?.dayOfWeek)
+    val displayWeeks = (cells.size + 6) / 7
+
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val cellSizePx = with(density) { cellSize.toPx() }
+        val gapPx = with(density) { gap.toPx() }
+        val labelWidthPx = with(density) { labelWidth.toPx() }
+        val availPx = constraints.maxWidth.toFloat()
+        val gridWidthPx = availPx - labelWidthPx - gapPx
+        val columnsPerPage = floor((gridWidthPx + gapPx) / (cellSizePx + gapPx))
+            .toInt()
+            .coerceAtLeast(1)
+
+        val pageCount = maxOf(1, (displayWeeks + columnsPerPage - 1) / columnsPerPage)
+        val pagerState = rememberPagerState(pageCount = { pageCount })
+
+        Column {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth(),
+            ) { page ->
+                val startWeek = page * columnsPerPage + 1
+                HeatmapPage(
+                    cells = cells,
+                    startWeek = startWeek,
+                    columnsPerPage = columnsPerPage,
+                    displayWeeks = displayWeeks,
+                    weekDayLabels = weekDayLabels,
+                    cellShape = cellShape,
+                    primary = primary,
+                    cellSize = cellSize,
+                    gap = gap,
+                    labelWidth = labelWidth,
+                )
+            }
+
+            if (pageCount > 1) {
+                Spacer(Modifier.height(RihlamSpacing.sm))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (showLabel) {
-                        Text(
-                            text = "${col + 1}",
-                            style = Mono.copy(fontSize = 8.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    for (i in 0 until pageCount) {
+                        val isCurrent = i == pagerState.currentPage
+                        Box(
+                            modifier = Modifier
+                                .size(if (isCurrent) 6.dp else 4.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isCurrent) primary else primary.copy(alpha = 0.25f),
+                                ),
                         )
+                        if (i < pageCount - 1) Spacer(Modifier.width(6.dp))
                     }
                 }
             }
         }
+    }
+}
 
-        // 7 rows of cells
-        for (row in 0 until 7) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (col in 0 until totalWeeks) {
-                    val index = col * 7 + row
-                    val cell = cells.getOrNull(index)
-                    if (cell != null) {
-                        HeatCell(
-                            cell = cell,
-                            primary = primary,
-                            cellShape = cellShape,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        Spacer(Modifier.weight(1f))
+private fun weekDayLabelsFor(startDay: kotlinx.datetime.DayOfWeek?): List<String> {
+    val base = listOf("M", "T", "W", "T", "F", "S", "S")
+    val startIndex = (startDay?.isoDayNumber ?: 1) - 1
+    return (0 until 7).map { offset -> base[(startIndex + offset) % 7] }
+}
+@Composable
+private fun HeatmapPage(
+    cells: List<DayCell>,
+    startWeek: Int,
+    columnsPerPage: Int,
+    displayWeeks: Int,
+    weekDayLabels: List<String>,
+    cellShape: RoundedCornerShape,
+    primary: Color,
+    cellSize: Dp,
+    gap: Dp,
+    labelWidth: Dp,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+        // Weekday labels column
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            // Spacer to align with the week-numbers row above the grid
+            Spacer(Modifier.size(labelWidth, cellSize))
+            weekDayLabels.forEach { letter ->
+                Box(
+                    modifier = Modifier.size(labelWidth, cellSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = letter,
+                        style = Mono.copy(fontSize = 8.5.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    )
+                }
+            }
+        }
+
+        // Grid
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            // Week-number row — real weeks only, ghosts get empty space
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                for (col in 0 until columnsPerPage) {
+                    val displayWeek = startWeek + col
+                    Box(
+                        modifier = Modifier.size(cellSize),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (displayWeek <= displayWeeks) {
+                            Text(
+                                text = "$displayWeek",
+                                style = Mono.copy(fontSize = 8.5.sp, letterSpacing = 0.02.em),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            for (row in 0 until 7) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (col in 0 until columnsPerPage) {
+                        val displayWeek = startWeek + col
+                        val dayIndex = (displayWeek - 1) * 7 + row
+                        val isGhostColumn = displayWeek > displayWeeks
+                        val isTrailingCell = !isGhostColumn && dayIndex >= cells.size
+                        val cell = if (!isGhostColumn && dayIndex < cells.size) cells[dayIndex] else null
+
+                        when {
+                            cell != null -> {
+                                HeatCell(
+                                    cell = cell,
+                                    primary = primary,
+                                    cellShape = cellShape,
+                                    modifier = Modifier.size(cellSize),
+                                )
+                            }
+                            isGhostColumn || isTrailingCell -> {
+                                Box(
+                                    modifier = Modifier
+                                        .size(cellSize)
+                                        .clip(cellShape)
+                                        .background(
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                        ),
+                                )
+                            }
+                            else -> Spacer(Modifier.size(cellSize))
+                        }
                     }
                 }
             }
@@ -374,7 +499,7 @@ private fun HeatCell(
     modifier: Modifier = Modifier,
 ) {
     val bg = when {
-        cell.isFuture -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        cell.isFuture -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
         cell.isRest -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
         cell.pct == null -> MaterialTheme.colorScheme.surfaceVariant
         cell.pct == 0 && cell.finalized -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
