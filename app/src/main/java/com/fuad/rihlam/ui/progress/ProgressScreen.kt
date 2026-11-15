@@ -3,7 +3,6 @@ package com.fuad.rihlam.ui.progress
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +39,8 @@ import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.theme.Shapes
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.setup.DurationSetupSheet
 
@@ -149,13 +150,28 @@ private fun JourneyProgressCard(current: Int, total: Int) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = Shapes.large,
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(RihlamSpacing.md),
+                .drawBehind {
+                    val stripeColor = primary.copy(alpha = 0.06f)
+                    val spacing = 8.dp.toPx()
+                    val width = 1.dp.toPx()
+                    var x = -size.height
+                    while (x < size.width) {
+                        drawLine(
+                            color = stripeColor,
+                            start = Offset(x, 0f),
+                            end = Offset(x + size.height, size.height),
+                            strokeWidth = width,
+                        )
+                        x += spacing
+                    }
+                }
+                .padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -166,13 +182,20 @@ private fun JourneyProgressCard(current: Int, total: Int) {
 
             Spacer(Modifier.height(RihlamSpacing.sm))
 
-            Row {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = "Day",
+                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 20.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Spacer(Modifier.width(RihlamSpacing.xs))
                 Text(
                     text = "$current",
                     style = MaterialTheme.typography.displayLarge,
                     color = primary,
                 )
-                Spacer(Modifier.width(RihlamSpacing.xs))
+                Spacer(Modifier.width(RihlamSpacing.sm))
                 Text(
                     text = "of",
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 20.sp),
@@ -248,6 +271,7 @@ private fun JourneyProgressCard(current: Int, total: Int) {
         }
     }
 }
+
 
 @Composable
 private fun StatsCard(state: ProgressUiState) {
