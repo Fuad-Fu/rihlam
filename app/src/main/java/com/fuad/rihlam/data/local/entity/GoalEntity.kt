@@ -10,4 +10,5 @@ data class GoalEntity(
     val description: String = "",
     val tier: String = "secondary",
     val sortOrder: Int = 0,
+    val isAchieved: Boolean = false
 )

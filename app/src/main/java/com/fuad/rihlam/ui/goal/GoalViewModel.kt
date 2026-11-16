@@ -42,6 +42,7 @@ class GoalViewModel(
                     description = g.description,
                     tier = g.tier,
                     sortOrder = g.sortOrder,
+                    isAchieved = g.isAchieved,
                 )
             },
             planConfig = plan,
@@ -160,6 +161,22 @@ class GoalViewModel(
             planPreferences.savePlan(start, end)
             planEditorFlow.value = PlanEditorState()
             onSuccess()
+        }
+    }
+
+    fun onToggleAchieved(goalId: String) {
+        viewModelScope.launch {
+            val goal = uiState.value.goals.find { it.id == goalId } ?: return@launch
+            goalDao.upsert(
+                GoalEntity(
+                    id = goal.id,
+                    name = goal.name,
+                    description = goal.description,
+                    tier = goal.tier,
+                    sortOrder = goal.sortOrder,
+                    isAchieved = !goal.isAchieved,
+                ),
+            )
         }
     }
 }

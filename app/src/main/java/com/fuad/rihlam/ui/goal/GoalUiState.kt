@@ -9,6 +9,7 @@ data class GoalUi(
     val description: String,
     val tier: String,
     val sortOrder: Int,
+    val isAchieved: Boolean
 )
 
 data class GoalDraft(

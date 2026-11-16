@@ -2,6 +2,7 @@ package com.fuad.rihlam.ui.goal
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -95,7 +98,11 @@ fun GoalScreen(
                 EmptyGoalsHint()
             } else {
                 state.goals.forEach { goal ->
-                    GoalCard(goal = goal, onClick = { viewModel.onStartEdit(goal.id) })
+                    GoalCard(
+                        goal = goal,
+                        onClick = { viewModel.onStartEdit(goal.id) },
+                        onToggleAchieved = { viewModel.onToggleAchieved(goal.id) },
+                    )
                     Spacer(Modifier.height(RihlamSpacing.sm))
                 }
             }
@@ -131,14 +138,20 @@ fun GoalScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                            shape = RoundedCornerShape(12.dp),
+                        )
                         .clickable { showResetDialog = true }
-                        .height(44.dp),
+                        .height(48.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Reset journey",
+                        text = "Begin a new journey",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -186,14 +199,14 @@ fun GoalScreen(
             onDismissRequest = { showResetDialog = false },
             title = {
                 Text(
-                    text = "Reset journey?",
+                    text = "Begin a new journey?",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             },
             text = {
                 Text(
-                    text = "This will delete your plan dates, all goals, every daily record, and every weekly commitment. This cannot be undone.",
+                    text = "Your current journey and everything in it — plan dates, goals, daily records, weekly commitments — will be cleared. You'll start fresh.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -203,7 +216,10 @@ fun GoalScreen(
                     showResetDialog = false
                     onReset()
                 }) {
-                    Text("Reset", color = MaterialTheme.colorScheme.error)
+                    Text(
+                        text = "Begin",
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             },
             dismissButton = {
@@ -367,7 +383,11 @@ private fun formatShortDate(date: LocalDate): String {
 }
 
 @Composable
-private fun GoalCard(goal: GoalUi, onClick: () -> Unit) {
+private fun GoalCard(
+    goal: GoalUi,
+    onClick: () -> Unit,
+    onToggleAchieved: () -> Unit,
+) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -398,7 +418,65 @@ private fun GoalCard(goal: GoalUi, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+            Spacer(Modifier.height(RihlamSpacing.sm))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(MaterialTheme.colorScheme.outline),
+            )
+            Spacer(Modifier.height(RihlamSpacing.xs))
+
+            AchievedRow(
+                isAchieved = goal.isAchieved,
+                onToggle = onToggleAchieved,
+            )
         }
+    }
+}
+
+@Composable
+private fun AchievedRow(
+    isAchieved: Boolean,
+    onToggle: () -> Unit,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onToggle)
+            .padding(horizontal = RihlamSpacing.xxs, vertical = RihlamSpacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(if (isAchieved) primary else Color.Transparent)
+                .border(
+                    width = 1.5.dp,
+                    color = if (isAchieved) primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    shape = RoundedCornerShape(4.dp),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isAchieved) {
+                Text(
+                    text = "✓",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.surface,
+                )
+            }
+        }
+        Spacer(Modifier.width(RihlamSpacing.xs))
+        Text(
+            text = if (isAchieved) "Achieved" else "Mark as achieved",
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isAchieved) primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
