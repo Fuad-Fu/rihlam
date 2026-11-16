@@ -114,41 +114,6 @@ fun WeekScreen(
         }
     }
 }
-
-@Composable
-private fun WeekEyebrow(state: WeekUiState) {
-    val dotColor = when {
-        state.isForced -> MaterialTheme.colorScheme.secondary
-        !state.isCommitted -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-        state.activeCount == 0 -> MaterialTheme.colorScheme.secondary
-        state.unmarkedCount > 0 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-        state.missedCount == state.activeCount -> MaterialTheme.colorScheme.error
-        state.missedCount == 0 -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.secondary
-    }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            Modifier
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(dotColor),
-        )
-        Text(
-            text = if (state.isForced) {
-                "WEEK ${state.displayedWeekNumber} OF ${state.totalWeeks} · FINISHING"
-            } else {
-                "WEEK ${state.displayedWeekNumber} OF ${state.totalWeeks}"
-            },
-            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
-            color = MaterialTheme.colorScheme.secondary,
-        )
-    }
-}
-
 @Composable
 private fun NoGoalsHint(onNavigateToGoal: () -> Unit) {
     Surface(
@@ -437,7 +402,6 @@ private fun CheckMode(
     onOutcomeCycle: (String) -> Unit,
     onEditClick: () -> Unit,
 ) {
-    val skipped = state.goals.filter { it.hasCommitment && it.skipped }
     val primary = MaterialTheme.colorScheme.primary
 
     Column {
@@ -477,7 +441,7 @@ private fun CheckMode(
         Spacer(Modifier.height(RihlamSpacing.md))
 
         Text(
-            text = "Not perfect weeks — no zero weeks.",
+            text = "Not perfect weeks - no zero weeks.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier.fillMaxWidth(),
@@ -542,7 +506,6 @@ private fun CommitmentsCard(
     onOutcomeCycle: (String) -> Unit,
 ) {
     val hits = goals.count { it.outcome == WeeklyOutcome.Hit }
-    val primary = MaterialTheme.colorScheme.primary
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -567,15 +530,14 @@ private fun CommitmentsCard(
                 Text(
                     text = "$hits of ${goals.size}",
                     style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.02.em),
-                    color = if (hits == goals.size) primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = Color.White
                 )
             }
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(MaterialTheme.colorScheme.outline),
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
             )
             goals.forEachIndexed { index, goal ->
                 GoalCheckRow(
@@ -587,7 +549,7 @@ private fun CommitmentsCard(
                         Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(MaterialTheme.colorScheme.outline),
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
                     )
                 }
             }
