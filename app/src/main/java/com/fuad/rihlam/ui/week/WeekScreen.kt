@@ -440,7 +440,7 @@ private fun CheckMode(
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
-                Column(Modifier.padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.xs)) {
+                Column {
                     state.activeGoals.forEachIndexed { index, goal ->
                         GoalCheckRow(
                             goal = goal,
@@ -529,6 +529,11 @@ private fun GoalCheckRow(
     goal: WeekGoalUi,
     onOutcomeCycle: () -> Unit,
 ) {
+    val rowBg = when (goal.outcome) {
+        WeeklyOutcome.Hit -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+        WeeklyOutcome.Missed -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
+        null -> Color.Transparent
+    }
     val checkBg = when (goal.outcome) {
         WeeklyOutcome.Hit -> MaterialTheme.colorScheme.primary
         WeeklyOutcome.Missed -> MaterialTheme.colorScheme.error
@@ -548,8 +553,9 @@ private fun GoalCheckRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(rowBg)
             .clickable(onClick = onOutcomeCycle)
-            .padding(vertical = RihlamSpacing.md),
+            .padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.md),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.sm),
     ) {
