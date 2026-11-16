@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
                         db = db,
                         planPrefs = planPrefs,
                         onPlanChanged = {},
-                        onReset = ::performReset,
+                        onBeginNewJourney = ::beginNewJourney,
                     )
 
                     if (!firstLaunchComplete) {
@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
         finish()
     }
 
-    private fun performReset() {
+    private fun beginNewJourney() {
         val db = RihlamDatabase.get(applicationContext)
         val planPrefs = PlanPreferences.get(applicationContext)
         lifecycleScope.launch {
@@ -128,7 +128,7 @@ private fun RihlamAppFull(
     db: RihlamDatabase,
     planPrefs: PlanPreferences,
     onPlanChanged: () -> Unit,
-    onReset: () -> Unit,
+    onBeginNewJourney: () -> Unit,
 ) {
     val todayVm: TodayViewModel = viewModel(
         factory = viewModelFactory {
@@ -157,6 +157,7 @@ private fun RihlamAppFull(
         goalViewModel = goalVm,
         progressViewModel = progressVm,
         onPlanChanged = onPlanChanged,
-        onReset = onReset,
+        onBeginNewJourney = onBeginNewJourney,
     )
+
 }

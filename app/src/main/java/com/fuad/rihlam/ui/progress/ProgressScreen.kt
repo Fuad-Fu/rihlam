@@ -25,9 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,12 +62,15 @@ import kotlin.math.floor
 @Composable
 fun ProgressScreen(
     viewModel: ProgressViewModel,
+    onBeginNewJourney: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var durationSheetVisible by rememberSaveable { mutableStateOf(false) }
 
     val selectedDay by viewModel.selectedDay.collectAsStateWithLifecycle()
+
+    var showNewJourneyDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -138,6 +143,32 @@ fun ProgressScreen(
                 }
             }
 
+            Spacer(Modifier.height(RihlamSpacing.xxl))
+
+            if (!state.needsSetup) {
+                Spacer(Modifier.height(RihlamSpacing.xxl))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                            shape = RoundedCornerShape(12.dp),
+                        )
+                        .clickable { showNewJourneyDialog = true }
+                        .height(48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Begin a new journey",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
             Spacer(Modifier.height(50.dp))
 
             Text(
@@ -159,6 +190,43 @@ fun ProgressScreen(
                 durationSheetVisible = false
             },
             onSkip = { durationSheetVisible = false },
+        )
+    }
+
+    if (showNewJourneyDialog) {
+        AlertDialog(
+            onDismissRequest = { showNewJourneyDialog = false },
+            title = {
+                Text(
+                    text = "Begin a new journey?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            },
+            text = {
+                Text(
+                    text = "Your current journey and everything in it — plan dates, goals, daily records, weekly commitments — will be cleared. You'll start fresh.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNewJourneyDialog = false
+                    onBeginNewJourney()
+                }) {
+                    Text(
+                        text = "Begin",
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewJourneyDialog = false }) {
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
         )
     }
 

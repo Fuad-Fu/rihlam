@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,12 +48,10 @@ import kotlinx.datetime.LocalDate
 fun GoalScreen(
     viewModel: GoalViewModel,
     onPlanChanged: () -> Unit,
-    onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDurationSheet by rememberSaveable { mutableStateOf(false) }
-    var showResetDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -132,30 +129,6 @@ fun GoalScreen(
                 )
             }
 
-            if (state.planConfig != null) {
-                Spacer(Modifier.height(RihlamSpacing.lg))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline,
-                            shape = RoundedCornerShape(12.dp),
-                        )
-                        .clickable { showResetDialog = true }
-                        .height(48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Begin a new journey",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-
             Spacer(Modifier.height(RihlamSpacing.xxl))
         }
     }
@@ -191,43 +164,6 @@ fun GoalScreen(
                 showDurationSheet = false
             },
             onSkip = { showDurationSheet = false },
-        )
-    }
-
-    if (showResetDialog) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            title = {
-                Text(
-                    text = "Begin a new journey?",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            },
-            text = {
-                Text(
-                    text = "Your current journey and everything in it — plan dates, goals, daily records, weekly commitments — will be cleared. You'll start fresh.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showResetDialog = false
-                    onReset()
-                }) {
-                    Text(
-                        text = "Begin",
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
         )
     }
 }
@@ -379,7 +315,7 @@ private fun DateBlock(
 
 private fun formatShortDate(date: LocalDate): String {
     val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
-    return "${months[date.month.ordinal]} ${date.dayOfMonth}, ${date.year}"
+    return "${months[date.month.ordinal]} ${date.day}, ${date.year}"
 }
 
 @Composable
