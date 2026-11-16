@@ -48,8 +48,8 @@ fun ReflectionDialog(
         ) {
             Column(Modifier.padding(RihlamSpacing.lg)) {
                 Text(
-                    text = "HOW WAS YOUR DAY ?",
-                    style = MaterialTheme.typography.titleSmall,
+                    text = "How was your day ?",
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 17.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(RihlamSpacing.sm))
@@ -74,7 +74,7 @@ fun ReflectionDialog(
                         Box {
                             if (text.isEmpty()) {
                                 Text(
-                                    text = "One line about today…",
+                                    text = "A small note about today…",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 )
@@ -82,12 +82,6 @@ fun ReflectionDialog(
                             innerTextField()
                         }
                     },
-                )
-                Spacer(Modifier.height(RihlamSpacing.xs))
-                Text(
-                    text = "A small note to your future self.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(RihlamSpacing.md))
 

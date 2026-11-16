@@ -53,25 +53,6 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 
-@Composable
-fun SetupBackdrop(content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "Rihlam",
-            style = MaterialTheme.typography.displayLarge,
-            fontFamily = InstrumentSerif,
-            fontStyle = FontStyle.Italic,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f),
-        )
-        content()
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DurationSetupSheet(

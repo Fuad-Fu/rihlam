@@ -1,7 +1,6 @@
 package com.fuad.rihlam.ui.week
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -28,13 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,9 +56,9 @@ fun WeekScreen(
         Text(
             text = when {
                 state.isForced && !state.isEditing -> "Finish this week"
-                state.isEditing -> "Edit this week"
-                state.isCommitted -> "This week's proof"
-                else -> "Commit this week"
+                state.isEditing -> "Refine targets"
+                state.hasTargets -> "Your targets this week"
+                else -> "Set targets for this week"
             },
             style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
             color = MaterialTheme.colorScheme.onBackground,
@@ -88,7 +81,7 @@ fun WeekScreen(
                     state = state,
                     onSkipToggle = viewModel::onSkipToggle,
                     onNoteChange = viewModel::onNoteChange,
-                    onCommit = viewModel::onCommitWeek,
+                    onSave = viewModel::onSaveTargets,
                     onCancel = viewModel::onCancelEdit,
                 )
                 state.isForced -> ForcedMode(
@@ -96,7 +89,7 @@ fun WeekScreen(
                     onOutcomeCycle = viewModel::onOutcomeCycle,
                     onEnterEditMode = viewModel::onEnterEditMode,
                 )
-                state.isCommitted -> CheckMode(
+                state.hasTargets -> CheckMode(
                     state = state,
                     onOutcomeCycle = viewModel::onOutcomeCycle,
                     onEditClick = viewModel::onEnterEditMode,
@@ -105,7 +98,7 @@ fun WeekScreen(
                     state = state,
                     onSkipToggle = viewModel::onSkipToggle,
                     onNoteChange = viewModel::onNoteChange,
-                    onCommit = viewModel::onCommitWeek,
+                    onSave = viewModel::onSaveTargets,
                     onCancel = {},
                 )
             }
@@ -114,6 +107,7 @@ fun WeekScreen(
         }
     }
 }
+
 @Composable
 private fun NoGoalsHint(onNavigateToGoal: () -> Unit) {
     Surface(
@@ -186,11 +180,9 @@ private fun ForcedMode(
                         append(state.forcedUnmarkedCount)
                         append(' ')
                         append(
-                            if (state.forcedUnmarkedCount == 1) "commitment needs"
-                            else "commitments need"
+                            if (state.forcedUnmarkedCount == 1) "target still unresolved"
+                            else "targets still unresolved"
                         )
-                        append(" a verdict before Week ")
-                        append(state.currentWeekNumber)
                         append('.')
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -214,12 +206,12 @@ private fun SetupMode(
     state: WeekUiState,
     onSkipToggle: (String) -> Unit,
     onNoteChange: (String, String) -> Unit,
-    onCommit: () -> Unit,
+    onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
     Column {
         state.goals.forEach { goal ->
-            GoalCommitCard(
+            GoalTargetCard(
                 goal = goal,
                 onSkipToggle = { onSkipToggle(goal.goalId) },
                 onNoteChange = { onNoteChange(goal.goalId, it) },
@@ -229,9 +221,9 @@ private fun SetupMode(
 
         Spacer(Modifier.height(RihlamSpacing.md))
 
-        CommitButton(
+        PrimaryButton(
             text = if (state.isEditing) "Save changes" else "Commit this week",
-            onClick = onCommit,
+            onClick = onSave,
         )
 
         if (state.isEditing) {
@@ -255,7 +247,7 @@ private fun SetupMode(
 }
 
 @Composable
-private fun GoalCommitCard(
+private fun GoalTargetCard(
     goal: WeekGoalUi,
     onSkipToggle: () -> Unit,
     onNoteChange: (String) -> Unit,
@@ -359,7 +351,7 @@ private fun NoteField(
 }
 
 @Composable
-private fun CommitButton(text: String, onClick: () -> Unit) {
+private fun PrimaryButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -405,11 +397,10 @@ private fun CheckMode(
     val primary = MaterialTheme.colorScheme.primary
 
     Column {
-        CheckSummaryCard(state)
-
-        if (state.activeCount > 0) {
-            Spacer(Modifier.height(RihlamSpacing.md))
-            CommitmentsCard(
+        if (state.activeCount == 0) {
+            RestWeekCard()
+        } else {
+            TargetsCard(
                 goals = state.activeGoals,
                 onOutcomeCycle = onOutcomeCycle,
             )
@@ -431,77 +422,47 @@ private fun CheckMode(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "Edit commitments",
+                text = "Refine targets",
                 style = MaterialTheme.typography.labelLarge,
                 color = primary,
                 fontWeight = FontWeight.SemiBold,
             )
         }
-
-        Spacer(Modifier.height(RihlamSpacing.md))
-
-        Text(
-            text = "Not perfect weeks - no zero weeks.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
 @Composable
-private fun CheckSummaryCard(state: WeekUiState) {
-    val primary = MaterialTheme.colorScheme.primary
-
+private fun RestWeekCard() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = Shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .drawBehind {
-                    val stripeColor = primary.copy(alpha = 0.05f)
-                    val spacing = 8.dp.toPx()
-                    val width = 1.dp.toPx()
-                    var x = -size.height
-                    while (x < size.width) {
-                        drawLine(
-                            color = stripeColor,
-                            start = Offset(x, 0f),
-                            end = Offset(x + size.height, size.height),
-                            strokeWidth = width,
-                        )
-                        x += spacing
-                    }
-                }
-                .padding(RihlamSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.md),
+                .padding(RihlamSpacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            WeekProgressRing(hits = state.hitCount, active = state.activeCount)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = summaryTitle(state),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = summarySubtitle(state),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = "Rest week",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(RihlamSpacing.xxs))
+            Text(
+                text = "No targets this week. That's fine.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
 
 @Composable
-private fun CommitmentsCard(
+private fun TargetsCard(
     goals: List<WeekGoalUi>,
     onOutcomeCycle: (String) -> Unit,
 ) {
@@ -522,7 +483,7 @@ private fun CommitmentsCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "WEEKLY TARGETS",
+                    text = "TARGETS",
                     style = Mono.copy(fontSize = 10.sp, letterSpacing = 0.12.em),
                     color = Color.White,
                     modifier = Modifier.weight(1f),
@@ -530,14 +491,14 @@ private fun CommitmentsCard(
                 Text(
                     text = "$hits of ${goals.size}",
                     style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.02.em),
-                    color = Color.White
+                    color = Color.White,
                 )
             }
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
             )
             goals.forEachIndexed { index, goal ->
                 GoalCheckRow(
@@ -557,34 +518,12 @@ private fun CommitmentsCard(
     }
 }
 
-private fun summaryTitle(state: WeekUiState): String = when {
-    state.activeCount == 0 -> "Rest week"
-    state.hitCount == 0 && state.missedCount == 0 -> "Nothing marked yet"
-    state.unmarkedCount > 0 -> "${state.hitCount} of ${state.activeCount} hit · ${state.unmarkedCount} unmarked"
-    state.missedCount == 0 -> "All commitments hit"
-    state.hitCount == 0 -> "All missed"
-    else -> "${state.hitCount} of ${state.activeCount} hit · ${state.missedCount} missed"
-}
-
-private fun summarySubtitle(state: WeekUiState): String = when {
-    state.activeCount == 0 -> "You committed nothing. That's allowed."
-    state.hitCount == 0 && state.missedCount == 0 -> "Mark each as you prove it."
-    state.unmarkedCount > 0 -> "Mark each as you prove it."
-    state.missedCount == 0 -> "This week is proven. Rest is earned."
-    state.hitCount == 0 -> "A zero week. Tomorrow, a new week."
-    else -> "A partial week still counts."
-}
-
 @Composable
 private fun GoalCheckRow(
     goal: WeekGoalUi,
     onOutcomeCycle: () -> Unit,
 ) {
-    val rowBg = when (goal.outcome) {
-        WeeklyOutcome.Hit -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-        WeeklyOutcome.Missed -> MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
-        null -> Color.Transparent
-    }
+
     val checkBg = when (goal.outcome) {
         WeeklyOutcome.Hit -> MaterialTheme.colorScheme.primary
         WeeklyOutcome.Missed -> MaterialTheme.colorScheme.error
@@ -604,7 +543,6 @@ private fun GoalCheckRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(rowBg)
             .clickable(onClick = onOutcomeCycle)
             .padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.md),
         verticalAlignment = Alignment.Top,
@@ -655,52 +593,5 @@ private fun GoalCheckRow(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun WeekProgressRing(
-    hits: Int,
-    active: Int,
-    modifier: Modifier = Modifier,
-) {
-    val progress = if (active == 0) 0f else hits.toFloat() / active
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
-    val fillColor = MaterialTheme.colorScheme.primary
-    val labelColor = MaterialTheme.colorScheme.onBackground
-
-    Box(
-        modifier = modifier.size(56.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 4.dp.toPx()
-            val radius = (size.minDimension - stroke) / 2
-            val center = Offset(size.width / 2, size.height / 2)
-
-            drawCircle(
-                color = trackColor,
-                radius = radius,
-                center = center,
-                style = Stroke(width = stroke),
-            )
-
-            if (progress > 0f) {
-                drawArc(
-                    color = fillColor,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress,
-                    useCenter = false,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2, radius * 2),
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
-            }
-        }
-        Text(
-            text = "$hits/$active",
-            style = Mono.copy(fontSize = 11.sp),
-            color = labelColor,
-        )
     }
 }

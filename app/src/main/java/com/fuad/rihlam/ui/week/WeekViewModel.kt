@@ -77,7 +77,7 @@ class WeekViewModel(
                                         hasCommitment = entry != null,
                                     )
                                 },
-                                isCommitted = weekGoals.isNotEmpty(),
+                                hasTargets = weekGoals.isNotEmpty(),
                                 isLoading = false,
                             )
                         }
@@ -130,7 +130,7 @@ class WeekViewModel(
 
     fun onEnterEditMode() {
         val state = uiState.value
-        if (!state.isCommitted) return
+        if (!state.hasTargets) return
         draftFlow.value = state.goals.associate { g ->
             g.goalId to WeekGoalDraft(skipped = g.skipped, note = g.note)
         }
@@ -142,7 +142,7 @@ class WeekViewModel(
         isEditingFlow.value = false
     }
 
-    fun onCommitWeek() {
+    fun onSaveTargets() {
         viewModelScope.launch {
             val state = uiState.value
             val drafts = draftFlow.value

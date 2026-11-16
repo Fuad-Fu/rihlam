@@ -24,7 +24,7 @@ data class WeekUiState(
     val forcedUnmarkedCount: Int = 0,
     val isEditing: Boolean = false,
     val goals: List<WeekGoalUi> = emptyList(),
-    val isCommitted: Boolean = false,
+    val hasTargets: Boolean = false,
     val needsSetup: Boolean = false,
     val isLoading: Boolean = true,
 ) {

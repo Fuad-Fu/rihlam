@@ -89,12 +89,6 @@ fun PlanEditorSheet(
                 .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "DURATION",
-                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
-                color = MaterialTheme.colorScheme.secondary,
-            )
-            Spacer(Modifier.height(RihlamSpacing.xs))
-            Text(
                 text = "Adjust the journey",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,

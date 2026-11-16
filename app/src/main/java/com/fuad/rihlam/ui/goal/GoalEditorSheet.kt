@@ -90,7 +90,7 @@ fun GoalEditorSheet(
             )
             Spacer(Modifier.height(RihlamSpacing.xs))
             Text(
-                text = if (isNew) "What are you becoming?" else "Refine the goal",
+                text = if (isNew) "What are your Goals?" else "Refine the goal",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -106,7 +106,7 @@ fun GoalEditorSheet(
             GoalTextField(
                 value = draft.name,
                 onValueChange = onNameChange,
-                placeholder = "E.g. Read 10 pages",
+                placeholder = "E.g. Read and finish 2 books",
                 focusRequester = focusRequester,
             )
 
@@ -121,7 +121,7 @@ fun GoalEditorSheet(
             GoalTextField(
                 value = draft.description,
                 onValueChange = onDescriptionChange,
-                placeholder = "E.g. Every day",
+                placeholder = "goal description...",
                 focusRequester = null,
             )
 

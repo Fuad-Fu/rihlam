@@ -82,7 +82,7 @@ fun GoalScreen(
                 .padding(horizontal = RihlamSpacing.lg),
         ) {
             Text(
-                text = "What you're becoming",
+                text = "Your goals",
                 style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
                 color = MaterialTheme.colorScheme.onBackground,
             )
