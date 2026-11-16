@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -35,7 +37,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -43,7 +44,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
-import com.fuad.rihlam.ui.theme.RihlamTheme
 import com.fuad.rihlam.ui.theme.Shapes
 
 @Composable
@@ -77,9 +77,9 @@ fun WeekScreen(
         Spacer(Modifier.height(RihlamSpacing.xl))
 
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()),
         ) {
             when {
                 state.isLoading -> Unit
@@ -114,6 +114,41 @@ fun WeekScreen(
         }
     }
 }
+
+@Composable
+private fun WeekEyebrow(state: WeekUiState) {
+    val dotColor = when {
+        state.isForced -> MaterialTheme.colorScheme.secondary
+        !state.isCommitted -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        state.activeCount == 0 -> MaterialTheme.colorScheme.secondary
+        state.unmarkedCount > 0 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+        state.missedCount == state.activeCount -> MaterialTheme.colorScheme.error
+        state.missedCount == 0 -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.secondary
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(dotColor),
+        )
+        Text(
+            text = if (state.isForced) {
+                "WEEK ${state.displayedWeekNumber} OF ${state.totalWeeks} · FINISHING"
+            } else {
+                "WEEK ${state.displayedWeekNumber} OF ${state.totalWeeks}"
+            },
+            style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
+            color = MaterialTheme.colorScheme.secondary,
+        )
+    }
+}
+
 @Composable
 private fun NoGoalsHint(onNavigateToGoal: () -> Unit) {
     Surface(
@@ -138,7 +173,7 @@ private fun NoGoalsHint(onNavigateToGoal: () -> Unit) {
                 text = "Set them up in the Goal tab, then come back here.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(RihlamSpacing.md))
             Box(
@@ -160,6 +195,7 @@ private fun NoGoalsHint(onNavigateToGoal: () -> Unit) {
         }
     }
 }
+
 @Composable
 private fun ForcedMode(
     state: WeekUiState,
@@ -226,7 +262,7 @@ private fun SetupMode(
             Spacer(Modifier.height(RihlamSpacing.sm))
         }
 
-        Spacer(Modifier.height(RihlamSpacing.sm))
+        Spacer(Modifier.height(RihlamSpacing.md))
 
         CommitButton(
             text = if (state.isEditing) "Save changes" else "Commit this week",
@@ -246,8 +282,9 @@ private fun SetupMode(
             else
                 "Skip what doesn't fit this week. Skips are honorable, not failures.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -401,107 +438,159 @@ private fun CheckMode(
     onEditClick: () -> Unit,
 ) {
     val skipped = state.goals.filter { it.hasCommitment && it.skipped }
+    val primary = MaterialTheme.colorScheme.primary
 
     Column {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = Shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        ) {
-            Row(
-                modifier = Modifier.padding(RihlamSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.md),
-            ) {
-                WeekProgressRing(hits = state.hitCount, active = state.activeCount)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = summaryTitle(state),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = summarySubtitle(state),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        CheckSummaryCard(state)
 
         if (state.activeCount > 0) {
             Spacer(Modifier.height(RihlamSpacing.md))
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = Shapes.large,
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            ) {
-                Column {
-                    state.activeGoals.forEachIndexed { index, goal ->
-                        GoalCheckRow(
-                            goal = goal,
-                            onOutcomeCycle = { onOutcomeCycle(goal.goalId) },
-                        )
-                        if (index < state.activeGoals.lastIndex) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(MaterialTheme.colorScheme.outline),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (skipped.isNotEmpty()) {
-            Spacer(Modifier.height(RihlamSpacing.lg))
-
-            Text(
-                text = "SKIPPED THIS WEEK",
-                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            CommitmentsCard(
+                goals = state.activeGoals,
+                onOutcomeCycle = onOutcomeCycle,
             )
-            Spacer(Modifier.height(RihlamSpacing.xs))
-
-            skipped.forEach { goal ->
-                Column(Modifier.padding(vertical = 4.dp)) {
-                    Text(
-                        text = "· ${goal.name}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (goal.description.isNotBlank()) {
-                        Text(
-                            text = goal.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(start = RihlamSpacing.md),
-                        )
-                    }
-                }
-            }
         }
 
-        Spacer(Modifier.height(RihlamSpacing.md))
+        Spacer(Modifier.height(RihlamSpacing.lg))
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onEditClick)
-                .padding(vertical = RihlamSpacing.xs),
+                .height(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .border(
+                    width = 1.dp,
+                    color = primary.copy(alpha = 0.3f),
+                    shape = RoundedCornerShape(12.dp),
+                )
+                .clickable(onClick = onEditClick),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = "Edit commitments",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = primary,
+                fontWeight = FontWeight.SemiBold,
             )
+        }
+
+        Spacer(Modifier.height(RihlamSpacing.md))
+
+        Text(
+            text = "Not perfect weeks — no zero weeks.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun CheckSummaryCard(state: WeekUiState) {
+    val primary = MaterialTheme.colorScheme.primary
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    val stripeColor = primary.copy(alpha = 0.05f)
+                    val spacing = 8.dp.toPx()
+                    val width = 1.dp.toPx()
+                    var x = -size.height
+                    while (x < size.width) {
+                        drawLine(
+                            color = stripeColor,
+                            start = Offset(x, 0f),
+                            end = Offset(x + size.height, size.height),
+                            strokeWidth = width,
+                        )
+                        x += spacing
+                    }
+                }
+                .padding(RihlamSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.md),
+        ) {
+            WeekProgressRing(hits = state.hitCount, active = state.activeCount)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = summaryTitle(state),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = summarySubtitle(state),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommitmentsCard(
+    goals: List<WeekGoalUi>,
+    onOutcomeCycle: (String) -> Unit,
+) {
+    val hits = goals.count { it.outcome == WeeklyOutcome.Hit }
+    val primary = MaterialTheme.colorScheme.primary
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = RihlamSpacing.md, vertical = RihlamSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "WEEKLY TARGETS",
+                    style = Mono.copy(fontSize = 10.sp, letterSpacing = 0.12.em),
+                    color = Color.White,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "$hits of ${goals.size}",
+                    style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.02.em),
+                    color = if (hits == goals.size) primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                )
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(MaterialTheme.colorScheme.outline),
+            )
+            goals.forEachIndexed { index, goal ->
+                GoalCheckRow(
+                    goal = goal,
+                    onOutcomeCycle = { onOutcomeCycle(goal.goalId) },
+                )
+                if (index < goals.lastIndex) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(MaterialTheme.colorScheme.outline),
+                    )
+                }
+            }
         }
     }
 }
