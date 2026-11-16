@@ -159,12 +159,14 @@ private fun ActionRow(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                Spacer(Modifier.height(RihlamSpacing.xxs))
-                Text(
-                    text = action.time,
-                    style = Mono.copy(fontSize = 11.5.sp, letterSpacing = 0.02.em),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (action.time.isNotBlank()) {
+                    Spacer(Modifier.height(RihlamSpacing.xxs))
+                    Text(
+                        text = action.time,
+                        style = Mono.copy(fontSize = 11.5.sp, letterSpacing = 0.02.em),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Box(
                 modifier = Modifier

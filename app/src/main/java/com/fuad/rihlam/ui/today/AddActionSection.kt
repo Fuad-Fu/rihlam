@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -101,16 +103,16 @@ fun AddActionSection(
                 TimeButton(
                     time = time,
                     onClick = { showTimePicker = true },
+                    onClear = { time = null },
                 )
                 Spacer(Modifier.height(RihlamSpacing.sm))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.xs)) {
                     PrimaryButton(
                         label = "Add",
-                        enabled = text.isNotBlank() && time != null,
+                        enabled = text.isNotBlank(),
                         onClick = {
-                            val t = time ?: return@PrimaryButton
-                            onAdd(text.trim(), formatTime(t))
+                            onAdd(text.trim(), time?.let { formatTime(it) } ?: "")
                             text = ""
                             time = null
                             expanded = false
@@ -213,28 +215,50 @@ private fun FormField(
 private fun TimeButton(
     time: LocalTime?,
     onClick: () -> Unit,
+    onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = if (time == null) "Select time" else formatTime(time)
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick)
             .padding(horizontal = RihlamSpacing.sm),
-        contentAlignment = Alignment.CenterStart,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (time == null) {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            } else {
-                MaterialTheme.colorScheme.onBackground
-            },
-        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = time?.let { formatTime(it) } ?: "When? (optional)",
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (time == null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
+            )
+        }
+        if (time != null) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onClear),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "×",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
