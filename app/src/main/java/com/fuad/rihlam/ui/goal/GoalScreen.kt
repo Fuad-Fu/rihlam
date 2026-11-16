@@ -324,13 +324,23 @@ private fun GoalCard(
     onClick: () -> Unit,
     onToggleAchieved: () -> Unit,
 ) {
+    val primary = MaterialTheme.colorScheme.primary
+    val bg = if (goal.isAchieved)
+        primary.copy(alpha = 0.1f)
+    else
+        MaterialTheme.colorScheme.surface
+    val borderColor = if (goal.isAchieved)
+        primary.copy(alpha = 0.4f)
+    else
+        MaterialTheme.colorScheme.outline
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = Shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        color = bg,
+        border = BorderStroke(1.dp, borderColor),
     ) {
         Column(Modifier.padding(RihlamSpacing.md)) {
             Row(
