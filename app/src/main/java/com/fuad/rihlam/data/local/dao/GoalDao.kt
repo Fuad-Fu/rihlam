@@ -9,7 +9,19 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface GoalDao {
 
-    @Query("SELECT * FROM goals ORDER BY sortOrder")
+    @Query(
+        """
+            SELECT * FROM goals
+            ORDER BY
+            CASE tier
+               WHEN 'primary' THEN 0
+               WHEN 'secondary' THEN 1
+               WHEN 'optional' THEN 2
+               ELSE 3
+            END,
+            sortOrder
+        """
+    )
     fun observeAll(): Flow<List<GoalEntity>>
 
     @Query("SELECT COUNT(*) FROM goals")
