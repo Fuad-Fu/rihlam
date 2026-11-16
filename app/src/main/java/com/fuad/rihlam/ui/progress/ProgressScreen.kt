@@ -81,7 +81,7 @@ fun ProgressScreen(
 
         Text(
             text = "How far you've come",
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
             color = MaterialTheme.colorScheme.onBackground,
         )
 

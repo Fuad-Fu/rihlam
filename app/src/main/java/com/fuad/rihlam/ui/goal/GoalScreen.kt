@@ -83,7 +83,7 @@ fun GoalScreen(
         ) {
             Text(
                 text = "What you're becoming",
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
                 color = MaterialTheme.colorScheme.onBackground,
             )
 

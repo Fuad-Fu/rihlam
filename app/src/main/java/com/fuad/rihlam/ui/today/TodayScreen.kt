@@ -72,7 +72,7 @@ fun TodayScreen(
 
         Text(
             text = "What's your plan today",
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
             color = MaterialTheme.colorScheme.onBackground
         )
 

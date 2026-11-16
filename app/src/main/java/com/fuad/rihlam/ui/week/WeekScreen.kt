@@ -67,7 +67,7 @@ fun WeekScreen(
                 state.isCommitted -> "This week's proof"
                 else -> "Commit this week"
             },
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
             color = MaterialTheme.colorScheme.onBackground,
         )
 
