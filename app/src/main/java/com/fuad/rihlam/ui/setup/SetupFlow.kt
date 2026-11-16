@@ -118,12 +118,6 @@ fun DurationSetupSheet(
                 .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "BEFORE WE BEGIN",
-                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
-                color = MaterialTheme.colorScheme.secondary,
-            )
-            Spacer(Modifier.height(RihlamSpacing.xs))
-            Text(
                 text = "How long is your journey?",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -190,23 +184,6 @@ fun DurationSetupSheet(
                 enabled = valid,
                 onClick = { if (valid) onSave(start!!, end!!) },
             )
-
-            Spacer(Modifier.height(RihlamSpacing.xs))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onSkip),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Skip for now",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 
@@ -313,19 +290,13 @@ fun GoalsSetupSheet(
                 .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "BEFORE WE BEGIN",
-                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.12.em),
-                color = MaterialTheme.colorScheme.secondary,
-            )
-            Spacer(Modifier.height(RihlamSpacing.xs))
-            Text(
-                text = "What are you becoming?",
+                text = "What are your goals?",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.height(RihlamSpacing.xs))
             Text(
-                text = "A small set of things you'll return to, week after week.",
+                text = "Goals you want to achieve within this duration.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -459,9 +430,9 @@ private fun GoalDraftCard(
                 }
             }
             Spacer(Modifier.height(RihlamSpacing.xs))
-            SetupField(goal.name, onNameChange, "E.g. Read 10 pages")
+            SetupField(goal.name, onNameChange, "E.g. Read and finish 2 books")
             Spacer(Modifier.height(RihlamSpacing.xs))
-            SetupField(goal.description, onDescriptionChange, "Optional context")
+            SetupField(goal.description, onDescriptionChange, "Description (optional)")
             Spacer(Modifier.height(RihlamSpacing.xs))
             Row(horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.xs)) {
                 SetupTier("Primary", "primary", goal.tier, onTierChange, Modifier.weight(1f))
