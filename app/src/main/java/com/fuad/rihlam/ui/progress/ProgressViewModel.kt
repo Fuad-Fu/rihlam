@@ -3,6 +3,8 @@ package com.fuad.rihlam.ui.progress
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fuad.rihlam.data.local.dao.DayDao
+import com.fuad.rihlam.data.local.dao.GoalDao
+import com.fuad.rihlam.data.local.dao.WeekGoalDao
 import com.fuad.rihlam.data.local.entity.DayActionEntity
 import com.fuad.rihlam.data.local.entity.DayEntity
 import com.fuad.rihlam.data.preferences.PlanPreferences
@@ -27,8 +29,11 @@ import kotlin.math.roundToInt
 
 class ProgressViewModel(
     private val dayDao: DayDao,
+    private val weekGoalDao: WeekGoalDao,
+    private val goalDao: GoalDao,
     private val planPreferences: PlanPreferences,
-) : ViewModel() {
+
+    ) : ViewModel() {
 
     private val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
 
@@ -41,7 +46,9 @@ class ProgressViewModel(
                 combine(
                     dayDao.observeAllDays(),
                     dayDao.observeAllActions(),
-                ) { days, actions ->
+                    goalDao.observeAll(),
+                    weekGoalDao.observeAllWeekGoals(),
+                ) { days, actions, goals, weekGoals ->
                     val daysByDate = days.associateBy { it.date }
                     val actionsByDate = actions.groupBy { it.dayDate }
 
@@ -89,6 +96,45 @@ class ProgressViewModel(
 
                     val currentDay = plan.dayNumber(today).coerceIn(1, plan.totalDays)
 
+                    val currentWeekNumber = (currentDay - 1) / 7 + 1
+
+                    val committedWeeks = weekGoals.map { it.weekNumber }.toSet()
+
+                    val matrix = goals.map { goal ->
+                        WeekMatrixRow(
+                            goalId = goal.id,
+                            goalName = goal.name,
+                            cells = (1..plan.totalWeeks).map { weekNum ->
+                                val state = when {
+                                    weekNum > currentWeekNumber -> WeekCellState.Future
+                                    weekNum !in committedWeeks -> WeekCellState.NotSetUp
+                                    else -> {
+                                        val cell = weekGoals.find {
+                                            it.weekNumber == weekNum && it.goalId == goal.id
+                                        }
+                                        when {
+                                            cell == null -> WeekCellState.NotSetUp
+                                            cell.skipped -> WeekCellState.Skipped
+                                            cell.outcome == "Hit" -> WeekCellState.Hit
+                                            cell.outcome == "Missed" -> WeekCellState.Missed
+                                            else -> WeekCellState.Unmarked
+                                        }
+                                    }
+                                }
+                                WeekCell(weekNumber = weekNum, state = state)
+                            },
+                        )
+                    }
+
+                    val weeksSoFar = (1..currentWeekNumber).toList()
+                    val activeWeeks = weeksSoFar.count { w ->
+                        weekGoals.any { it.weekNumber == w && !it.skipped }
+                    }
+                    val hitWeeks = weeksSoFar.count { w ->
+                        val weekRows = weekGoals.filter { it.weekNumber == w && !it.skipped }
+                        weekRows.isNotEmpty() && weekRows.all { it.outcome == "Hit" }
+                    }
+
                     ProgressUiState(
                         planConfig = plan,
                         currentDay = currentDay,
@@ -100,6 +146,10 @@ class ProgressViewModel(
                         restDays = rest,
                         emptyDays = empty,
                         cells = cells,
+                        weekMatrix = matrix,
+                        currentWeek = currentWeekNumber,
+                        weeklyHitWeeks = hitWeeks,
+                        weeklyActiveWeeks = activeWeeks,
                         isLoading = false,
                     )
                 }

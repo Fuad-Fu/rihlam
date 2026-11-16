@@ -26,6 +26,10 @@ data class ProgressUiState(
     val emptyDays: Int = 0,
     val cells: List<DayCell> = emptyList(),
     val isLoading: Boolean = true,
+    val weekMatrix: List<WeekMatrixRow> = emptyList(),
+    val currentWeek: Int = 1,
+    val weeklyHitWeeks: Int = 0,
+    val weeklyActiveWeeks: Int = 0,
 )
 
 
@@ -44,4 +48,18 @@ data class DayDetailUi(
     val actions: List<DayActionDetailUi>,
     val markedCount: Int,
     val totalActions: Int,
+)
+
+
+enum class WeekCellState { Hit, Missed, Skipped, Unmarked, NotSetUp, Future }
+
+data class WeekCell(
+    val weekNumber: Int,
+    val state: WeekCellState,
+)
+
+data class WeekMatrixRow(
+    val goalId: String,
+    val goalName: String,
+    val cells: List<WeekCell>,
 )

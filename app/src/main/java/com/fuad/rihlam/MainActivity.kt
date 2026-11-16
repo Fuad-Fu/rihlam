@@ -147,7 +147,9 @@ private fun RihlamAppFull(
     )
     val progressVm: ProgressViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { ProgressViewModel(db.dayDao(), planPrefs) }
+            initializer {
+                ProgressViewModel(db.dayDao(), db.weekGoalDao(), db.goalDao(), planPrefs)
+            }
         },
     )
 

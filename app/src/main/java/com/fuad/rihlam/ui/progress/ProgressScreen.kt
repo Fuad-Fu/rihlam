@@ -52,6 +52,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.setup.DurationSetupSheet
@@ -145,6 +146,35 @@ fun ProgressScreen(
 
             Spacer(Modifier.height(RihlamSpacing.xxl))
 
+            if (state.weekMatrix.isNotEmpty()) {
+                Text(
+                    text = "WEEKLY PROOF",
+                    style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Spacer(Modifier.height(RihlamSpacing.sm))
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = Shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) {
+                    Column(Modifier.padding(RihlamSpacing.md)) {
+                        WeeklyMatrix(
+                            matrix = state.weekMatrix,
+                            totalWeeks = state.totalWeeks,
+                            currentWeek = state.currentWeek,
+                        )
+                        Spacer(Modifier.height(RihlamSpacing.sm))
+                        WeeklyMatrixLegend()
+                    }
+                }
+
+                Spacer(Modifier.height(RihlamSpacing.xxl))
+            }
+
             if (!state.needsSetup) {
                 Spacer(Modifier.height(RihlamSpacing.xxl))
                 Box(
@@ -168,16 +198,6 @@ fun ProgressScreen(
                     )
                 }
             }
-
-            Spacer(Modifier.height(50.dp))
-
-            Text(
-                text = "Be Patient & Keep Going!",
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8F),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
 
             Spacer(Modifier.height(RihlamSpacing.xxl))
         }
@@ -205,7 +225,7 @@ fun ProgressScreen(
             },
             text = {
                 Text(
-                    text = "Your current journey and everything in it — plan dates, goals, daily records, weekly commitments — will be cleared. You'll start fresh.",
+                    text = "Your current journey and everything in it plan dates, goals, daily records, weekly commitments will be cleared. You'll start fresh.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -240,8 +260,286 @@ fun ProgressScreen(
 }
 
 @Composable
+private fun WeeklyMatrix(
+    matrix: List<WeekMatrixRow>,
+    totalWeeks: Int,
+    currentWeek: Int,
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val labelWidth = 90.dp
+    val dotSize = 14.dp
+    val gap = 4.dp
+    val rowSpacing = 8.dp
+
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val labelWidthPx = with(density) { labelWidth.toPx() }
+        val dotSizePx = with(density) { dotSize.toPx() }
+        val gapPx = with(density) { gap.toPx() }
+        val availPx = constraints.maxWidth.toFloat()
+        val gridWidthPx = availPx - labelWidthPx - gapPx
+        val colsPerPage = floor((gridWidthPx + gapPx) / (dotSizePx + gapPx))
+            .toInt()
+            .coerceAtLeast(1)
+
+        val pageCount = maxOf(1, (totalWeeks + colsPerPage - 1) / colsPerPage)
+        val pagerState = rememberPagerState(pageCount = { pageCount })
+
+        Column {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth(),
+            ) { page ->
+                val startWeek = page * colsPerPage + 1
+                WeeklyMatrixPage(
+                    matrix = matrix,
+                    startWeek = startWeek,
+                    colsPerPage = colsPerPage,
+                    totalWeeks = totalWeeks,
+                    currentWeek = currentWeek,
+                    labelWidth = labelWidth,
+                    dotSize = dotSize,
+                    gap = gap,
+                    rowSpacing = rowSpacing,
+                    primary = primary,
+                )
+            }
+
+            if (pageCount > 1) {
+                Spacer(Modifier.height(RihlamSpacing.sm))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (i in 0 until pageCount) {
+                        val isCurrent = i == pagerState.currentPage
+                        Box(
+                            modifier = Modifier
+                                .size(if (isCurrent) 6.dp else 4.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isCurrent) primary
+                                    else primary.copy(alpha = 0.25f),
+                                ),
+                        )
+                        if (i < pageCount - 1) Spacer(Modifier.width(6.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyMatrixPage(
+    matrix: List<WeekMatrixRow>,
+    startWeek: Int,
+    colsPerPage: Int,
+    totalWeeks: Int,
+    currentWeek: Int,
+    labelWidth: Dp,
+    dotSize: Dp,
+    gap: Dp,
+    rowSpacing: Dp,
+    primary: Color,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            Spacer(Modifier.width(labelWidth))
+            for (col in 0 until colsPerPage) {
+                val weekNum = startWeek + col
+                Box(
+                    modifier = Modifier.size(dotSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (weekNum <= totalWeeks) {
+                        val isCurrent = weekNum == currentWeek
+                        Text(
+                            text = "$weekNum",
+                            style = Mono.copy(fontSize = 8.sp),
+                            color = if (isCurrent) primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+        }
+
+        matrix.forEach { row ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                Text(
+                    text = row.goalName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.width(labelWidth),
+                )
+                for (col in 0 until colsPerPage) {
+                    val weekNum = startWeek + col
+                    Box(
+                        modifier = Modifier.size(dotSize),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (weekNum <= totalWeeks) {
+                            val cellState = row.cells
+                                .find { it.weekNumber == weekNum }
+                                ?.state
+                            MatrixDot(cellState, primary, dotSize)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MatrixDot(
+    state: WeekCellState?,
+    primary: Color,
+    size: Dp,
+) {
+    val error = MaterialTheme.colorScheme.error
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+
+    when (state) {
+        WeekCellState.Hit -> {
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .background(primary),
+            )
+        }
+        WeekCellState.Missed -> {
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .border(1.5.dp, error, CircleShape),
+            )
+        }
+        WeekCellState.Skipped -> {
+            Box(
+                modifier = Modifier
+                    .size(width = size * 0.5f, height = 1.5.dp)
+                    .clip(RoundedCornerShape(1.dp))
+                    .background(muted.copy(alpha = 0.4f)),
+            )
+        }
+        WeekCellState.Unmarked -> {
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .border(1.5.dp, primary.copy(alpha = 0.4f), CircleShape),
+            )
+        }
+        WeekCellState.NotSetUp, WeekCellState.Future, null -> {
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .background(surfaceVariant.copy(alpha = 0.3f)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeeklyMatrixLegend() {
+    val primary = MaterialTheme.colorScheme.primary
+    val error = MaterialTheme.colorScheme.error
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(RihlamSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LegendItem(
+            label = "Hit",
+            color = primary,
+            isOutlined = false,
+        )
+        LegendItem(
+            label = "Missed",
+            color = error,
+            isOutlined = true,
+        )
+        LegendItem(
+            label = "Skipped",
+            color = muted.copy(alpha = 0.4f),
+            isDash = true,
+        )
+        LegendItem(
+            label = "Not yet",
+            color = surfaceVariant.copy(alpha = 0.5f),
+            isOutlined = false,
+        )
+    }
+}
+
+@Composable
+private fun LegendItem(
+    label: String,
+    color: Color,
+    isOutlined: Boolean = false,
+    isDash: Boolean = false,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        when {
+            isDash -> {
+                Box(
+                    modifier = Modifier
+                        .size(width = 7.dp, height = 1.5.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(color),
+                )
+            }
+            isOutlined -> {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, color, CircleShape),
+                )
+            }
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(color),
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = Mono.copy(fontSize = 9.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        )
+    }
+}
+@Composable
 private fun JourneyProgressCard(current: Int, total: Int) {
-    val progress = if (total == 0) 0f else (current.toFloat() / total).coerceIn(0f, 1f)
+    val completedDays = (current - 1).coerceAtLeast(0)
+    val effectiveCompleted = if (current >= total) total else completedDays
+    val progress = if (total == 0) 0f else (effectiveCompleted.toFloat() / total).coerceIn(0f, 1f)
     val percent = (progress * 100).toInt()
     val remaining = (total - current).coerceAtLeast(0)
     val primary = MaterialTheme.colorScheme.primary

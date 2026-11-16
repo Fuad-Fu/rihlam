@@ -28,4 +28,7 @@ interface WeekGoalDao {
 
     @Query("DELETE FROM week_goals WHERE weekNumber = :weekNumber")
     suspend fun deleteWeek(weekNumber: Int)
+
+    @Query("SELECT * FROM week_goals ORDER BY weekNumber")
+    fun observeAllWeekGoals(): Flow<List<WeekGoalEntity>>
 }
