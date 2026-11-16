@@ -22,8 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,7 +44,9 @@ import com.fuad.rihlam.ui.setup.DurationSetupSheet
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.theme.Shapes
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun GoalScreen(
@@ -51,86 +55,118 @@ fun GoalScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val shouldCelebrate by viewModel.shouldCelebrate.collectAsStateWithLifecycle()
     var showDurationSheet by rememberSaveable { mutableStateOf(false) }
+    var showConfetti by remember { mutableStateOf(false) }
+    var showBanner by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = RihlamSpacing.lg),
-    ) {
-        Text(
-            text = "What you're becoming",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+    LaunchedEffect(shouldCelebrate) {
+        if (shouldCelebrate) {
+            showConfetti = true
+            showBanner = true
+            viewModel.onCelebrationShown()
+        }
+    }
 
-        Spacer(Modifier.height(10.dp))
-        Squiggle()
+    LaunchedEffect(showBanner) {
+        if (showBanner) {
+            delay(5000.milliseconds)
+            showBanner = false
+        }
+    }
 
-        Spacer(Modifier.height(RihlamSpacing.xl))
-
+    Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .padding(horizontal = RihlamSpacing.lg),
         ) {
-            if (state.isLoading) {
-                return@Column
-            }
-
-            if (state.planConfig != null) {
-                PlanCard(state = state, onClick = viewModel::onOpenPlanEditor)
-                Spacer(Modifier.height(RihlamSpacing.lg))
-            }
-
             Text(
-                text = "YOUR GOALS",
-                style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "What you're becoming",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
             )
 
-            Spacer(Modifier.height(RihlamSpacing.sm))
+            Spacer(Modifier.height(10.dp))
+            Squiggle()
 
-            if (state.goals.isEmpty()) {
-                EmptyGoalsHint()
-            } else {
-                state.goals.forEach { goal ->
-                    GoalCard(
-                        goal = goal,
-                        onClick = { viewModel.onStartEdit(goal.id) },
-                        onToggleAchieved = { viewModel.onToggleAchieved(goal.id) },
-                    )
-                    Spacer(Modifier.height(RihlamSpacing.sm))
-                }
-            }
+            Spacer(Modifier.height(RihlamSpacing.xl))
 
-            Spacer(Modifier.height(RihlamSpacing.xs))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable {
-                        if (state.planConfig == null) {
-                            showDurationSheet = true
-                        } else {
-                            viewModel.onStartCreate()
-                        }
-                    }
-                    .height(48.dp),
-                contentAlignment = Alignment.Center,
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
             ) {
-                Text(
-                    text = "Add goal",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.surface,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+                if (state.isLoading) {
+                    return@Column
+                }
 
-            Spacer(Modifier.height(RihlamSpacing.xxl))
+                if (state.planConfig != null) {
+                    PlanCard(state = state, onClick = viewModel::onOpenPlanEditor)
+                    Spacer(Modifier.height(RihlamSpacing.lg))
+                }
+
+                Text(
+                    text = "YOUR GOALS",
+                    style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Spacer(Modifier.height(RihlamSpacing.sm))
+
+                if (state.goals.isEmpty()) {
+                    EmptyGoalsHint()
+                } else {
+                    state.goals.forEach { goal ->
+                        GoalCard(
+                            goal = goal,
+                            onClick = { viewModel.onStartEdit(goal.id) },
+                            onToggleAchieved = { viewModel.onToggleAchieved(goal.id) },
+                        )
+                        Spacer(Modifier.height(RihlamSpacing.sm))
+                    }
+                }
+
+                Spacer(Modifier.height(RihlamSpacing.xs))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable {
+                            if (state.planConfig == null) {
+                                showDurationSheet = true
+                            } else {
+                                viewModel.onStartCreate()
+                            }
+                        }
+                        .height(48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Add goal",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.surface,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                Spacer(Modifier.height(RihlamSpacing.xxl))
+            }
         }
+
+        ConfettiOverlay(
+            trigger = showConfetti,
+            onFinished = { showConfetti = false },
+        )
+
+        AchievementBanner(
+            visible = showBanner,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = RihlamSpacing.lg),
+        )
     }
 
     if (state.draft != null) {

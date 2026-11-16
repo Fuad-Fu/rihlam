@@ -172,7 +172,7 @@ fun ProgressScreen(
             Spacer(Modifier.height(50.dp))
 
             Text(
-                text = "Keep Going & Be Patient!",
+                text = "Be Patient & Keep Going!",
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8F),
                 modifier = Modifier.fillMaxWidth(),

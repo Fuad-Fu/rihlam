@@ -8,6 +8,7 @@ import com.fuad.rihlam.data.preferences.PlanPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -27,6 +28,9 @@ class GoalViewModel(
 
     private val draftFlow = MutableStateFlow<GoalDraft?>(null)
     private val planEditorFlow = MutableStateFlow(PlanEditorState())
+
+    private val _shouldCelebrateFlow = MutableStateFlow(false)
+    val shouldCelebrate: StateFlow<Boolean> = _shouldCelebrateFlow.asStateFlow()
 
     val uiState: StateFlow<GoalUiState> = combine(
         goalDao.observeAll(),
@@ -166,17 +170,34 @@ class GoalViewModel(
 
     fun onToggleAchieved(goalId: String) {
         viewModelScope.launch {
-            val goal = uiState.value.goals.find { it.id == goalId } ?: return@launch
+            val goals = uiState.value.goals
+            val current = goals.find { it.id == goalId } ?: return@launch
+
+            val wasAllAchieved = goals.isNotEmpty() && goals.all { it.isAchieved }
+            val newValue = !current.isAchieved
+
             goalDao.upsert(
                 GoalEntity(
-                    id = goal.id,
-                    name = goal.name,
-                    description = goal.description,
-                    tier = goal.tier,
-                    sortOrder = goal.sortOrder,
-                    isAchieved = !goal.isAchieved,
+                    id = current.id,
+                    name = current.name,
+                    description = current.description,
+                    tier = current.tier,
+                    sortOrder = current.sortOrder,
+                    isAchieved = newValue,
                 ),
             )
+
+            val willBeAllAchieved = goals.isNotEmpty() && goals.all {
+                if (it.id == goalId) newValue else it.isAchieved
+            }
+
+            if (!wasAllAchieved && willBeAllAchieved) {
+                _shouldCelebrateFlow.value = true
+            }
         }
+    }
+
+    fun onCelebrationShown() {
+        _shouldCelebrateFlow.value = false
     }
 }
