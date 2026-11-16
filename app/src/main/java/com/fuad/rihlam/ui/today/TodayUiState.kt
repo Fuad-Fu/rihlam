@@ -14,6 +14,8 @@ data class ActionUi(
 
 data class TodayUiState(
     val planConfig: PlanConfig? = null,
+    val hasStarted: Boolean = true,
+    val daysUntilStart: Int = 0,
     val actions: List<ActionUi> = emptyList(),
     val isRestDay: Boolean = false,
     val reflection: String = "",

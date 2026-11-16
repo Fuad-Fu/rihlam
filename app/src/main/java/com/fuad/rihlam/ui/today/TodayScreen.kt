@@ -37,6 +37,7 @@ import com.fuad.rihlam.ui.setup.NeedsPlanCard
 import com.fuad.rihlam.ui.theme.Mono
 import com.fuad.rihlam.ui.theme.RihlamSpacing
 import com.fuad.rihlam.ui.theme.Shapes
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -82,6 +83,14 @@ fun TodayScreen(
 
         if (!uiState.isLoading && !uiState.hasPlan) {
             NeedsPlanCard(onSetDuration = { durationSheetVisible = true })
+            return@Column
+        }
+
+        if (!uiState.hasStarted) {
+            NotStartedCard(
+                daysUntilStart = uiState.daysUntilStart,
+                startDate = uiState.planConfig!!.startDate,
+            )
             return@Column
         }
 
@@ -177,6 +186,51 @@ fun TodayScreen(
             onSkip = { durationSheetVisible = false },
         )
     }
+}
+
+
+@Composable
+private fun NotStartedCard(daysUntilStart: Int, startDate: LocalDate) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = Shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(Modifier.padding(RihlamSpacing.lg)) {
+            Text(
+                text = "NOT YET",
+                style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            Spacer(Modifier.height(RihlamSpacing.xs))
+            Text(
+                text = "Your journey hasn't begun",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(RihlamSpacing.xxs))
+            Text(
+                text = if (daysUntilStart == 1)
+                    "It starts tomorrow."
+                else
+                    "It starts in $daysUntilStart days.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(RihlamSpacing.md))
+            Text(
+                text = "Come back on ${formatShortDate(startDate)}.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            )
+        }
+    }
+}
+
+private fun formatShortDate(date: LocalDate): String {
+    val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
+    return "${months[date.month.ordinal]} ${date.day}, ${date.year}"
 }
 
 private fun focusAction(actions: List<ActionUi>, now: LocalTime): ActionUi? {

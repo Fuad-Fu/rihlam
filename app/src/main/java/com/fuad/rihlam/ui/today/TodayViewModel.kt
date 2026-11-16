@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.todayIn
 
 class TodayViewModel(
@@ -36,11 +37,17 @@ class TodayViewModel(
                 isLoading = false,
             )
         } else {
+            val hasStarted = plan.startDate <= today
+            val daysUntilStart = if (!hasStarted) {
+                today.daysUntil(plan.startDate)
+            } else 0
             TodayUiState(
                 planConfig = plan,
-                actions = actions.map { it.toUi() },
-                isRestDay = day?.isRestDay ?: false,
-                reflection = day?.reflection ?: "",
+                hasStarted = hasStarted,
+                daysUntilStart = daysUntilStart,
+                actions = if (hasStarted) actions.map { it.toUi() } else emptyList(),
+                isRestDay = if (hasStarted) (day?.isRestDay ?: false) else false,
+                reflection = if (hasStarted) (day?.reflection ?: "") else "",
                 actionsExpanded = expanded,
                 isLoading = false,
             )

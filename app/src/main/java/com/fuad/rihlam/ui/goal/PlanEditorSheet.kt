@@ -60,7 +60,7 @@ fun PlanEditorSheet(
     val todayMillis = today.toEpochMillis()
 
     val valid = startDate != null && endDate != null && endDate >= startDate
-    val totalDays = if (valid) (startDate!!.daysUntil(endDate!!) + 1).toInt() else 0
+    val totalDays = if (valid) (startDate.daysUntil(endDate) + 1) else 0
     val totalWeeks = (totalDays + 6) / 7
 
     ModalBottomSheet(
