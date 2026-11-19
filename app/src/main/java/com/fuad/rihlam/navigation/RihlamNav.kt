@@ -63,6 +63,8 @@ fun RihlamNav(
     progressViewModel: ProgressViewModel,
     onPlanChanged: () -> Unit,
     onBeginNewJourney: () -> Unit,
+    isDark: Boolean,
+    onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier,
 ){
     var selectedTabName by rememberSaveable { mutableStateOf(Tab.Today.name) }
@@ -132,6 +134,8 @@ fun RihlamNav(
                     ProgressScreen(
                         viewModel = progressViewModel,
                         onBeginNewJourney = onBeginNewJourney,
+                        isDark = isDark,
+                        onToggleTheme = onToggleTheme,
                     )
                 }
             }

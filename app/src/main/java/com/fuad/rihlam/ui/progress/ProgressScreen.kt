@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,20 +51,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import com.adamglin.PhosphorIcons
+import com.adamglin.phosphoricons.Fill
+import com.adamglin.phosphoricons.fill.Moon
+import com.adamglin.phosphoricons.fill.Sun
 import com.fuad.rihlam.ui.components.Squiggle
 import com.fuad.rihlam.ui.setup.DurationSetupSheet
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlin.math.floor
-
+import com.composables.icons.lucide.R as LucideR
 @Composable
 fun ProgressScreen(
     viewModel: ProgressViewModel,
     onBeginNewJourney: () -> Unit,
+    isDark: Boolean,
+    onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -79,11 +87,22 @@ fun ProgressScreen(
             .padding(horizontal = RihlamSpacing.lg),
     ) {
 
-        Text(
-            text = "Your progress so far",
-            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Your progress so far",
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1F)
+            )
+            ThemeToggleButton(
+                isDark = isDark,
+                onToggle = onToggleTheme,
+            )
+        }
 
         Spacer(Modifier.height(10.dp))
         Squiggle()
@@ -182,7 +201,7 @@ fun ProgressScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .border(
-                            width = 1.dp,
+                            width = 2.dp,
                             color = MaterialTheme.colorScheme.outline,
                             shape = RoundedCornerShape(12.dp),
                         )
@@ -255,6 +274,33 @@ fun ProgressScreen(
         DayDetailSheet(
             detail = dayDetail,
             onDismiss = viewModel::onDayDetailDismiss,
+        )
+    }
+}
+
+@Composable
+private fun ThemeToggleButton(
+    isDark: Boolean,
+    onToggle: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onToggle),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(if (isDark) LucideR.drawable.lucide_ic_sun
+           else LucideR.drawable.lucide_ic_moon ),
+            contentDescription = if (isDark) {
+                "Switch to light mode"
+            } else {
+                "Switch to dark mode"
+            },
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
         )
     }
 }

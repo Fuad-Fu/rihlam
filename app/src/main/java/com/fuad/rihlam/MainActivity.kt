@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.fuad.rihlam.data.local.RihlamDatabase
 import com.fuad.rihlam.data.preferences.PlanPreferences
+import com.fuad.rihlam.data.preferences.ThemePreferences
 import com.fuad.rihlam.navigation.RihlamNav
 import com.fuad.rihlam.ui.goal.GoalViewModel
 import com.fuad.rihlam.ui.progress.ProgressViewModel
@@ -43,6 +45,9 @@ class MainActivity : ComponentActivity() {
         val db = RihlamDatabase.get(applicationContext)
         val planPrefs = PlanPreferences.get(applicationContext)
 
+        val themePrefs = ThemePreferences.get(applicationContext)
+        val initialThemeMode = runBlocking { themePrefs.themeModeFlow.first() }
+
         val initialPlan = runBlocking { planPrefs.planFlow.first() }
         val initialGoals = runBlocking { db.goalDao().observeAll().first() }
 
@@ -52,7 +57,13 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            RihlamTheme {
+            val scope = rememberCoroutineScope()
+            val themeMode by themePrefs.themeModeFlow
+                .collectAsStateWithLifecycle(initialValue = initialThemeMode)
+            val systemDark = isSystemInDarkTheme()
+            val isDark = themeMode ?: systemDark
+
+            RihlamTheme(darkTheme = isDark) {
                 val scope = rememberCoroutineScope()
                 val plan by planPrefs.planFlow.collectAsStateWithLifecycle(initialValue = initialPlan)
                 val goals by db.goalDao().observeAll()
@@ -72,6 +83,10 @@ class MainActivity : ComponentActivity() {
                         planPrefs = planPrefs,
                         onPlanChanged = {},
                         onBeginNewJourney = ::beginNewJourney,
+                        isDark = isDark,
+                        onToggleTheme = {
+                            scope.launch { themePrefs.setThemeMode(!isDark) }
+                        },
                     )
 
                     if (!firstLaunchComplete) {
@@ -129,6 +144,8 @@ private fun RihlamAppFull(
     planPrefs: PlanPreferences,
     onPlanChanged: () -> Unit,
     onBeginNewJourney: () -> Unit,
+    isDark: Boolean,
+    onToggleTheme: () -> Unit,
 ) {
     val todayVm: TodayViewModel = viewModel(
         factory = viewModelFactory {
@@ -160,6 +177,8 @@ private fun RihlamAppFull(
         progressViewModel = progressVm,
         onPlanChanged = onPlanChanged,
         onBeginNewJourney = onBeginNewJourney,
+        isDark = isDark,
+        onToggleTheme = onToggleTheme,
     )
 
 }
