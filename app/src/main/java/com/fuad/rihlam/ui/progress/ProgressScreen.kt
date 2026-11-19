@@ -80,7 +80,7 @@ fun ProgressScreen(
     ) {
 
         Text(
-            text = "How far you've come",
+            text = "Your progress so far",
             style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp),
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -115,7 +115,7 @@ fun ProgressScreen(
             Spacer(Modifier.height(RihlamSpacing.xxl))
 
             Text(
-                text = "THE JOURNEY",
+                text = "DAILY PROOF",
                 style = Mono.copy(fontSize = 11.sp, letterSpacing = 0.11.em),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -572,7 +572,7 @@ private fun JourneyProgressCard(current: Int, total: Int) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "WHERE YOU ARE",
+                text = "THE JOURNEY",
                 style = Mono.copy(fontSize = 10.5.sp, letterSpacing = 0.12.em),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -714,7 +714,7 @@ private fun StatItem(
 private fun Heatmap(cells: List<DayCell>, onDayClick: (LocalDate, Int) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
     val cellShape = RoundedCornerShape(3.dp)
-    val cellSize = 25.dp
+    val cellSize = 23.dp
     val gap = 3.dp
     val labelWidth = 22.dp
 
