@@ -37,7 +37,7 @@ val DarkPrimaryMid = Color(0xFF1E4630)
 val DarkInkOnPrimary = Color(0xFF07120C)
 
 // Accent (brown, used for minimum and rest)
-val LightBrown = Color(0xFF8A5A34)
+val LightBrown = Color(0xFFC99568)
 val LightBrownSoft = Color(0xFFF4EAE0)
 val LightBrownMid = Color(0xFFDFC6AF)
 val LightOnBrown = Color(0xFFFFFFFF)
